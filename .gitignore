@@ -23,6 +23,17 @@
 hs_err_pid*
 replay_pid*
 
-node_modules/
-application.properties
+# Dependencies and build
+**/node_modules/
+**/target/
+
+# IDE
+.idea/
+
+# Database credentials
+**/application.properties
+!**/application.properties.example
+
+#environment 
 env/
+.env
