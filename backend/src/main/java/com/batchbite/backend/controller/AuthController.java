@@ -3,8 +3,11 @@ package com.batchbite.backend.controller;
 import com.batchbite.backend.entity.User;
 import com.batchbite.backend.service.JwtService;
 import com.batchbite.backend.repository.UserRepository;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,8 +34,13 @@ public class AuthController {
     }
 
     public record LoginRequest(
-            @NotBlank String username,
-            @NotBlank String password
+            @NotBlank(message = "Username wajib diisi")
+            @Size(min = 3, max = 50, message = "Username harus 3-50 karakter")
+            String username,
+
+            @NotBlank(message = "Password wajib diisi")
+            @Size(min = 8, max = 72, message = "Password harus 8-72 karakter")
+            String password
     ) {}
 
     @PostMapping("/login")

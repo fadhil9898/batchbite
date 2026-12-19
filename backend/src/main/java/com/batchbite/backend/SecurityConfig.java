@@ -33,13 +33,19 @@ public class SecurityConfig {
                 .sessionManagement(s ->
                     s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .exceptionHandling(e ->
-                    e.authenticationEntryPoint((request, response, authException) ->
-                            response.setStatus(HttpStatus.UNAUTHORIZED.value())
-                    )
+                .exceptionHandling(e -> e
+                    .authenticationEntryPoint((request, response, authException) -> {
+                        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                    })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpStatus.FORBIDDEN.value());
+                        })
                 )
+
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/ping","/api/auth/login").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/staff/**").hasAnyRole("ADMIN","STAFF")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

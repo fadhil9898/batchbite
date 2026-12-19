@@ -17,6 +17,9 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.seed.admin-password}")
     private String adminPassword;
 
+    @Value("${app.seed.staff-password}")
+    private String staffPassword;
+
     public DataInitializer(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder
@@ -38,6 +41,17 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(admin);
 
             System.out.println("Admin berhasil dibuat!");
+        }
+        if (userRepository.findByUsername("staff").isEmpty()) {
+            User staff = new User();
+
+            staff.setUsername("staff");
+            staff.setPassword(passwordEncoder.encode(staffPassword));
+            staff.setRole("STAFF");
+            staff.setActive(true);
+
+            userRepository.save(staff);
+            System.out.println("Staff berhasil dibuat");
         }
     }
 
