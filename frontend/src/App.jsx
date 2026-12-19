@@ -1,14 +1,32 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Login from "./Login";
+import Dashboard from "./Dashboard";
 
 export default function App() {
-  const [msg, setMsg] = useState("memuat...");
+  const [user, setUser] = useState(() => {
+    const raw = localStorage.getItem("user");
+    const token = localStorage.getItem("token");
 
-  useEffect(() => {
-    fetch("http://localhost:8080/api/ping")
-      .then(r => r.text())
-      .then(setMsg)
-      .catch(() => setMsg("gagal"));
-  }, []);
+    if (!raw || !token) return null;
 
-  return <h1>BatchBite: {msg}</h1>;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+      return null;
+    }
+  });
+
+  function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setUser(null);
+  }
+
+  return user ? (
+    <Dashboard user={user} onLogout={logout} />
+  ) : (
+    <Login onLogin={setUser} />
+  );
 }
