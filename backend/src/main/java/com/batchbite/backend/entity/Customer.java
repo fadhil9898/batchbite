@@ -6,16 +6,17 @@ import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "Customers")
+@Table(name = "customers")
 public class Customer {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
+    @NotBlank(message = "Nama pelanggan wajib diisi")
     private String name;
 
+    @NotBlank(message = "Kontak pelanggan wajib diisi")
     private String contact;
 
     private boolean active = true;

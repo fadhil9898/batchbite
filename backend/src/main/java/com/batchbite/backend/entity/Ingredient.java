@@ -16,14 +16,14 @@ public class Ingredient {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
+    @NotBlank(message = "Nama bahan baku wajib diisi")
     private String name;
 
-    @NotBlank
+    @NotBlank(message = "Satuan bahan baku wajib diisi")
     private String unit;
 
-    @NotNull
-    @DecimalMin("0.0")
+    @NotNull(message = "Stok minimum wajib diisi")
+    @DecimalMin(value = "0.0", message = "Stok minimum tidak boleh negatif")
     private BigDecimal minStock = BigDecimal.ZERO;
 
     private BigDecimal stockBalance = BigDecimal.ZERO;

@@ -11,14 +11,14 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "products")
 public class Product {
-    @NotBlank
+    @NotBlank(message = "Nama produk wajib diisi")
     private String name;
 
-    @NotNull
-    @DecimalMin("0.0")
+    @NotNull(message = "Harga wajib diisi")
+    @DecimalMin(value = "0.0", message = "Harga tidak boleh negatif")
     private BigDecimal price;
 
-    @NotBlank
+    @NotBlank(message = "Satuan produk wajib diisi")
     private String unit = "potong";
 
     private boolean active = true;
