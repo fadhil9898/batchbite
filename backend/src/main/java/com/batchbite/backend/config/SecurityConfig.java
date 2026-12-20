@@ -1,4 +1,4 @@
-package com.batchbite.backend;
+package com.batchbite.backend.config;
 
 import com.batchbite.backend.config.JwtAuthFilter;
 import com.batchbite.backend.service.JwtService;

@@ -29,7 +29,7 @@ export async function api(pats, options = {}) {
             ...options.headers
         }
     });
-    if (!res.status === 401) {
+    if (res.status === 401) {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
         window.location.reload();
