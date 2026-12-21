@@ -1,2 +1,8 @@
-package com.batchbite.backend.exception;public class BusinessException {
+package com.batchbite.backend.exception;
+
+public class BusinessException extends RuntimeException{
+
+    public BusinessException(String message) {
+        super(message);
+    }
 }

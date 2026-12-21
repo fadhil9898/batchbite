@@ -1,2 +1,100 @@
-# batchbite
-94_NAGA
+# BatchBite
+
+Aplikasi web untuk mengelola preorder (PO), produksi, stok, pembayaran, dan keuangan
+usaha **Cireng 94 Naga**. Proyek tugas besar Rekayasa Perangkat Lunak.
+
+| Bagian | Teknologi |
+|---|---|
+| Frontend | React (Vite), JavaScript |
+| Backend | Java, Spring Boot (REST API) |
+| Database | MySQL |
+| Autentikasi | Spring Security + JWT |
+
+Dokumentasi endpoint ada di [API.md](API.md).
+
+> Status: dalam pengembangan. Fitur yang sudah ada: login, produk, bahan baku, pelanggan.
+
+## Struktur repo
+
+```
+batchbite/
+  backend/    Spring Boot (API dan akses database)
+  frontend/   React (tampilan)
+  API.md      Kontrak endpoint
+```
+
+## Yang perlu dipasang
+
+- **JDK 17 atau lebih baru** (cek: `java -version`)
+- **Node.js LTS** (cek: `node -v` dan `npm -v`)
+- **MySQL** (cek: `mysql --version`)
+- **Git**
+- Maven tidak perlu dipasang terpisah, karena sudah ada `mvnw` / `mvnw.cmd` di folder `backend`.
+
+## Menjalankan backend
+
+1. Buat database di MySQL:
+   ```sql
+   CREATE DATABASE batchbite;
+   ```
+2. Salin file konfigurasi contoh. Dari folder `backend/src/main/resources/`:
+   ```
+   copy application.properties.example application.properties
+   ```
+   (Mac/Linux: `cp application.properties.example application.properties`)
+3. Buka `application.properties` dan isi semua nilai yang masih kosong:
+
+   | Kunci | Isi |
+   |---|---|
+   | `spring.datasource.username` | username MySQL (biasanya `root`) |
+   | `spring.datasource.password` | password MySQL kamu |
+   | `app.jwt.secret` | teks acak, **minimal 32 karakter** |
+   | `app.seed.admin-password` | password akun `admin`, **minimal 8 karakter** |
+   | `app.seed.staff-password` | password akun `staff`, **minimal 8 karakter** |
+
+   `application.properties` sudah ada di `.gitignore`. **Jangan pernah di-commit.**
+4. Jalankan dari folder `backend`:
+   ```
+   mvnw.cmd spring-boot:run
+   ```
+   (Mac/Linux: `./mvnw spring-boot:run`) atau jalankan lewat IntelliJ IDEA.
+5. Backend aktif di `http://localhost:8080`. Cek di browser: `http://localhost:8080/api/ping`
+   harus menampilkan `ok`.
+
+Saat pertama dijalankan, tabel dibuat otomatis, dan dua akun dibuat: `admin` (peran ADMIN)
+dan `staff` (peran STAFF), dengan password dari `application.properties`.
+
+## Menjalankan frontend
+
+Dari folder `frontend`:
+
+```
+npm install
+npm run dev
+```
+
+Buka `http://localhost:5173`, lalu login dengan akun `admin` atau `staff`.
+
+Backend harus sedang berjalan. Alamat API ada di `frontend/src/api.js` (`http://localhost:8080`).
+
+> Backend hanya mengizinkan permintaan dari `http://localhost:5173` (CORS). Kalau Vite
+> pindah ke port lain karena 5173 terpakai, panggilan API akan gagal. Tutup proses Vite
+> yang lama lalu jalankan ulang.
+
+## Masalah yang sering muncul
+
+| Gejala | Kemungkinan penyebab |
+|---|---|
+| Backend langsung mati saat start | Ada nilai di `application.properties` yang masih kosong, atau password MySQL salah |
+| Error "Unknown database 'batchbite'" | Database belum dibuat (langkah 1) |
+| Login selalu gagal dengan pesan validasi | Password minimal 8 karakter |
+| Semua panggilan API gagal dari browser | Vite pindah port (lihat catatan CORS), atau backend belum jalan |
+| `mvnw` / `node` "not recognized" | Tutup dan buka lagi terminal setelah memasang alat |
+
+## Aturan kerja tim
+
+- `git pull` sebelum mulai bekerja, commit kecil dan sering.
+- Frontend dikerjakan di `frontend/`, backend di `backend/`.
+- Beri tahu di grup kalau mengubah `frontend/src/api.js` atau konfigurasi bersama.
+- Jangan commit password, kunci JWT, atau file `.env`.
+- Perhitungan penting (total tagihan, sisa bayar, stok) dilakukan di backend, bukan di frontend.

@@ -1,2 +1,8 @@
-package com.batchbite.backend.entity;public enum OrderStatus {
+package com.batchbite.backend.entity;
+
+public enum OrderStatus {
+    BARU,
+    DIPRODUKSI,
+    SELESAI,
+    DIBATALKAN
 }
