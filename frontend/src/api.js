@@ -1,4 +1,4 @@
-const BASE = "http://localhost:8080";
+const BASE = "http://10.10.6.38:8080";
 
 export const getToken = () => localStorage.getItem("token"); 
 
