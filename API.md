@@ -4,7 +4,7 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 - **Base URL:** `http://localhost:8080`
 - **Format:** JSON (`Content-Type: application/json`)
-- **Terakhir diperbarui:** sampai T06 (login, produk, bahan baku, pelanggan)
+- **Terakhir diperbarui:** sampai T07 (login, produk, bahan baku, pelanggan, periode PO, pesanan)
 
 ## Aturan umum
 
@@ -23,10 +23,10 @@ Token didapat dari login. Token tanpa header, salah, atau kedaluwarsa menghasilk
 | Kode | Arti |
 |---|---|
 | 200 | Berhasil (termasuk saat membuat data baru) |
-| 400 | Data tidak valid. Body berisi field `message` |
+| 400 | Data tidak valid atau melanggar aturan bisnis. Body berisi field `message` |
 | 401 | Belum login, token salah, atau token kedaluwarsa |
 | 403 | Login, tapi peran tidak diizinkan |
-| 404 | Data dengan `id` itu tidak ditemukan (pada `PUT`) |
+| 404 | Data dengan `id` itu tidak ditemukan |
 
 ### Bentuk error validasi (400)
 
@@ -40,6 +40,11 @@ Body berisi pesan per field, ditambah `message` yang berisi pesan pertama. Tampi
 ```
 
 Error format JSON yang rusak: `{ "message": "Format data tidak valid" }`.
+
+Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `message`:
+```json
+{ "message": "Periode PO sudah ditutup" }
+```
 
 ### Penonaktifan, bukan penghapusan
 Tidak ada endpoint `DELETE`. Data dinonaktifkan dengan mengirim `active: false` lewat `PUT`.
@@ -125,6 +130,8 @@ Body: objek produk tanpa `id`. Respons 200: produk yang tersimpan (dengan `id`).
 Body: objek produk lengkap. Field yang diubah: `name`, `price`, `unit`, `active`.
 Respons 200: produk setelah diubah. 404 jika `id` tidak ada.
 
+> Mengubah `price` tidak mengubah pesanan yang sudah dibuat (harga di pesanan adalah snapshot).
+
 ---
 
 ## Bahan baku (`/api/ingredients`)
@@ -195,6 +202,132 @@ Field yang diubah: `name`, `contact`, `active`. Respons 200, atau 404.
 
 ---
 
+## Periode PO (`/api/po-periods`)
+
+Objek periode:
+```json
+{
+  "id": 1,
+  "name": "PO Minggu 4 Des",
+  "openDate": "2026-12-21",
+  "closeDate": "2026-12-27",
+  "status": "OPEN",
+  "createdAt": "2026-12-21T09:00:00"
+}
+```
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `name` | string | wajib, maksimal 255 karakter |
+| `openDate` | tanggal | wajib, format `YYYY-MM-DD` |
+| `closeDate` | tanggal | wajib, tidak boleh sebelum `openDate` |
+| `status` | string | `OPEN` atau `CLOSED`. Saat `POST` bawaan `OPEN`. Saat `PUT`, jika tidak dikirim, status tidak berubah |
+
+### `GET /api/po-periods`
+Semua periode, terbaru dulu. Respons 200: array periode.
+
+### `GET /api/po-periods/{id}`
+Respons 200: satu periode, atau 404.
+
+### `POST /api/po-periods`
+Body: `name`, `openDate`, `closeDate`, `status` (opsional). Respons 200: periode yang tersimpan.
+
+### `PUT /api/po-periods/{id}`
+Body: objek lengkap. Respons 200, atau 404. Dipakai juga untuk menutup periode (`"status": "CLOSED"`).
+
+> Status diubah manual. Periode **tidak** tertutup otomatis saat lewat `closeDate`.
+
+---
+
+## Pesanan (`/api/orders`)
+
+Request untuk `POST` dan `PUT` (objek lengkap):
+```json
+{
+  "customerId": 1,
+  "periodId": 1,
+  "note": "ambil sore",
+  "items": [
+    { "productId": 1, "quantity": 5 }
+  ]
+}
+```
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `customerId` | angka | wajib, pelanggan harus ada dan aktif |
+| `periodId` | angka | wajib, periode harus ada dan `OPEN` |
+| `note` | string | opsional, maksimal 255 karakter |
+| `items` | array | wajib, minimal 1 produk |
+| `items[].productId` | angka | wajib, produk harus ada dan aktif (untuk produk yang baru ditambahkan) |
+| `items[].quantity` | angka | wajib, 1 sampai 100000 |
+
+Respons (satu pesanan):
+```json
+{
+  "id": 1,
+  "customerId": 1,
+  "customerName": "Budi",
+  "periodId": 1,
+  "periodName": "PO Minggu 4 Des",
+  "status": "BARU",
+  "totalAmount": 10000,
+  "note": "ambil sore",
+  "createdAt": "2026-12-21T09:10:00",
+  "updatedAt": "2026-12-21T09:10:00",
+  "items": [
+    {
+      "productId": 1,
+      "productName": "Cireng Ayam",
+      "unit": "potong",
+      "quantity": 5,
+      "unitPrice": 2000,
+      "subtotal": 10000
+    }
+  ]
+}
+```
+
+`status` bernilai `BARU`, `DIPRODUKSI`, `SELESAI`, atau `DIBATALKAN`.
+
+### `GET /api/orders`
+Query (semua opsional):
+- `periodId` : hanya pesanan di periode itu
+- `status` : hanya pesanan dengan status itu
+- `q` : cari sebagian nama pelanggan (tidak membedakan huruf besar kecil)
+
+Respons 200: array pesanan, terbaru dulu.
+
+### `GET /api/orders/{id}`
+Respons 200: satu pesanan, atau 404.
+
+### `POST /api/orders`
+Respons 200: pesanan yang tersimpan, dengan status `BARU`.
+
+### `PUT /api/orders/{id}`
+Mengubah pelanggan, periode, catatan, dan isi pesanan. **Hanya bisa saat status `BARU`**, selain itu 400.
+
+### `PUT /api/orders/{id}/status`
+Body:
+```json
+{ "status": "DIPRODUKSI" }
+```
+Respons 200: pesanan setelah diubah. 400 jika perpindahan status tidak diizinkan.
+
+### Aturan pesanan
+- `unitPrice`, `subtotal`, dan `totalAmount` **dihitung server**. Harga yang dikirim frontend diabaikan.
+- Harga di item adalah **snapshot**. Mengubah harga produk tidak mengubah pesanan lama.
+- Saat pesanan diedit, produk yang sudah ada di pesanan tetap berharga lama, sedangkan produk yang baru ditambahkan memakai harga sekarang. Produk yang dikeluarkan lalu dimasukkan lagi pada edit berikutnya dianggap produk baru.
+- Pesanan baru, atau pesanan yang dipindah periode, hanya boleh masuk periode `OPEN`.
+- Satu produk tidak boleh muncul dua kali di `items`.
+- Perpindahan status yang diizinkan:
+    - `BARU` ke `DIPRODUKSI`
+    - `DIPRODUKSI` ke `SELESAI`
+    - `BARU` atau `DIPRODUKSI` ke `DIBATALKAN`
+    - `SELESAI` dan `DIBATALKAN` adalah status akhir
+
+---
+
 ## Peran pengguna
 
 | Peran | Keterangan |
@@ -202,9 +335,9 @@ Field yang diubah: `name`, `contact`, `active`. Respons 200, atau 404.
 | `ADMIN` | Akses penuh |
 | `STAFF` | Akses terbatas |
 
-Saat ini semua endpoint data (produk, bahan baku, pelanggan) bisa diakses oleh **semua
-pengguna yang sudah login**. Pembatasan per peran akan ditambahkan di T10, dan dokumen ini
-diperbarui saat itu.
+Saat ini semua endpoint data (produk, bahan baku, pelanggan, periode PO, pesanan) bisa
+diakses oleh **semua pengguna yang sudah login**. Pembatasan per peran akan ditambahkan
+di T10, dan dokumen ini diperbarui saat itu.
 
 Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
 - `GET /api/admin/test` : hanya `ADMIN`
@@ -214,7 +347,6 @@ Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
 
 ## Belum tersedia (menyusul)
 
-- Periode PO dan sales order (T07)
 - Pembayaran dan piutang (T08)
 - Rekap produksi, mutasi stok, stok menipis (T09, T12)
 - Riwayat penjualan, keuangan dasar (T12, T13)

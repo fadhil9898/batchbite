@@ -3,7 +3,6 @@ package com.batchbite.backend.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.security.core.parameters.P;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,7 +32,7 @@ public class PoPeriod {
     private PeriodStatus status = PeriodStatus.OPEN;
 
     @Column(nullable = false, updatable = false)
-    private LocalDate createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     public Long getId() {
         return id;
