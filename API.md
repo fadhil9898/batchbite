@@ -4,7 +4,7 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 - **Base URL:** `http://localhost:8080`
 - **Format:** JSON (`Content-Type: application/json`)
-- **Terakhir diperbarui:** sampai T08 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran)
+- **Terakhir diperbarui:** sampai T09 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi stok, rekap produksi)
 
 ## Aturan umum
 
@@ -40,6 +40,7 @@ Body berisi pesan per field, ditambah `message` yang berisi pesan pertama. Tampi
 ```
 
 Error format JSON yang rusak: `{ "message": "Format data tidak valid" }`.
+Parameter query yang salah tipe (misalnya `periodId=abc`): `{ "message": "Parameter tidak valid" }`.
 
 Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `message`:
 ```json
@@ -158,9 +159,9 @@ Objek bahan baku:
 | `stockBalance` | angka | **hanya baca**. Saldo stok, lihat catatan di bawah |
 | `active` | boolean | bawaan `true` |
 
-> **`stockBalance` tidak bisa diubah lewat API ini.** Saat `POST` selalu dimulai dari 0, dan
-> `PUT` tidak mengubahnya. Saldo stok akan berubah lewat endpoint mutasi stok (belum ada,
-> menyusul di T09 dan T12) supaya setiap perubahan tercatat riwayatnya.
+> **`stockBalance` tidak bisa diubah lewat `POST` atau `PUT` bahan baku.** Saat `POST` selalu
+> dimulai dari 0, dan `PUT` mengabaikan field ini. Saldo hanya berubah lewat endpoint mutasi stok
+> (bagian "Mutasi stok dan stok menipis"), supaya setiap perubahan tercatat riwayatnya.
 
 ### `GET /api/ingredients`
 Query dan respons sama seperti produk (`q`, `includeInactive`).
@@ -170,6 +171,54 @@ Body: objek bahan baku tanpa `id`. Respons 200: bahan baku yang tersimpan.
 
 ### `PUT /api/ingredients/{id}`
 Field yang diubah: `name`, `unit`, `minStock`, `active`. Respons 200, atau 404.
+
+---
+
+## Mutasi stok dan stok menipis
+
+### `POST /api/ingredients/{id}/stock-movements`
+Mencatat stok masuk atau keluar untuk satu bahan baku. Saldo (`stockBalance`) ikut berubah.
+
+Request:
+```json
+{ "type": "MASUK", "quantity": 10, "note": "beli awal" }
+```
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `type` | string | wajib: `MASUK` atau `KELUAR` |
+| `quantity` | angka | wajib, lebih dari 0, maksimal 2 angka di belakang koma |
+| `note` | string | opsional, maksimal 255 karakter |
+
+Respons 200:
+```json
+{
+  "id": 1,
+  "ingredientId": 1,
+  "ingredientName": "Tepung tapioka",
+  "unit": "kg",
+  "type": "MASUK",
+  "quantity": 10,
+  "balanceAfter": 10,
+  "note": "beli awal",
+  "createdAt": "2026-12-27T08:00:00"
+}
+```
+`balanceAfter` adalah saldo bahan baku tepat setelah mutasi ini.
+
+Ditolak 400 jika:
+- `KELUAR` melebihi saldo (saldo tidak boleh negatif; hasil tepat 0 boleh)
+- bahan baku sudah nonaktif
+
+404 jika bahan baku tidak ada. Mutasi yang ditolak tidak tercatat.
+
+> Penyesuaian stok (koreksi dengan alasan) dan daftar riwayat mutasi menyusul di T12.
+
+### `GET /api/ingredients/low-stock`
+Bahan baku **aktif** yang `stockBalance` kurang dari atau sama dengan `minStock`, urut nama.
+Respons 200: array objek bahan baku (bentuk sama dengan `GET /api/ingredients`).
+
+> Bahan baku dengan `minStock` 0 dan saldo 0 ikut tampil, karena 0 kurang dari atau sama dengan 0.
 
 ---
 
@@ -408,6 +457,51 @@ ada pembayaran yang dibatalkan.
 
 ---
 
+## Rekap produksi (`/api/production`)
+
+### `GET /api/production`
+Kebutuhan produksi per produk, dijumlahkan dari item pesanan.
+
+Query (opsional):
+- `periodId` : hanya pesanan di periode itu. Jika tidak dikirim, semua periode digabung
+
+Respons 200:
+```json
+{
+  "periodId": 1,
+  "periodName": "PO Minggu 4 Des",
+  "orderCount": 2,
+  "items": [
+    {
+      "productId": 1,
+      "productName": "Cireng Ayam",
+      "unit": "potong",
+      "totalQuantity": 8,
+      "waitingQuantity": 3,
+      "inProductionQuantity": 5,
+      "doneQuantity": 0
+    }
+  ]
+}
+```
+
+| Field | Arti |
+|---|---|
+| `orderCount` | Jumlah pesanan yang direkap (tidak termasuk `DIBATALKAN`) |
+| `waitingQuantity` | Jumlah dari pesanan berstatus `BARU` (belum dikerjakan) |
+| `inProductionQuantity` | Jumlah dari pesanan berstatus `DIPRODUKSI` |
+| `doneQuantity` | Jumlah dari pesanan berstatus `SELESAI` |
+| `totalQuantity` | Ketiganya dijumlahkan |
+
+Aturan:
+- Pesanan `DIBATALKAN` tidak ikut dihitung.
+- Rekap per produk **apa adanya, tanpa konversi satuan**. Produk berstatuan `porsi` dan `potong`
+  tampil sebagai baris terpisah.
+- Urut nama produk. Jika `periodId` tidak dikirim, `periodId` dan `periodName` di respons bernilai `null`.
+- 404 jika `periodId` tidak ada, 400 jika bukan angka.
+
+---
+
 ## Peran pengguna
 
 | Peran | Keterangan |
@@ -415,9 +509,9 @@ ada pembayaran yang dibatalkan.
 | `ADMIN` | Akses penuh |
 | `STAFF` | Akses terbatas |
 
-Saat ini semua endpoint data (produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran)
-bisa diakses oleh **semua pengguna yang sudah login**. Pembatasan per peran akan ditambahkan
-di T10, dan dokumen ini diperbarui saat itu.
+Saat ini semua endpoint data (produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran,
+mutasi stok, rekap produksi) bisa diakses oleh **semua pengguna yang sudah login**. Pembatasan
+per peran akan ditambahkan di T10, dan dokumen ini diperbarui saat itu.
 
 Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
 - `GET /api/admin/test` : hanya `ADMIN`
@@ -427,5 +521,5 @@ Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
 
 ## Belum tersedia (menyusul)
 
-- Rekap produksi, mutasi stok, stok menipis (T09, T12)
+- Penyesuaian stok dan riwayat stok (T12)
 - Riwayat penjualan, keuangan dasar (T12, T13)

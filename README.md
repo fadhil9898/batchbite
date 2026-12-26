@@ -12,7 +12,9 @@ usaha **Cireng 94 Naga**. Proyek tugas besar Rekayasa Perangkat Lunak.
 
 Dokumentasi endpoint ada di [API.md](API.md).
 
-> Status: dalam pengembangan. Fitur yang sudah ada: dalam pengembangan. Fitur yang sudah ada: login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran.
+> Status: dalam pengembangan. Fitur yang sudah ada: dalam pengembangan. Fitur yang sudah ada: login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran,
+> mutasi stok, dan rekap produksi.
+
 
 ## Struktur repo
 
