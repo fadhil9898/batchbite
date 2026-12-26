@@ -41,6 +41,34 @@ public class SalesOrder {
     @OrderBy("id")
     private List<OrderItem> items = new ArrayList<>();
 
+    @OneToMany(mappedBy = "order")
+    @OrderBy("id")
+    private List<Payment> payments = new ArrayList<>();
+
+    public List<Payment> getPayments() {
+        return payments;
+    }
+
+    public BigDecimal getPaidAmount() {
+        return payments.stream()
+                .filter(Payment::isActive)
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getRemainingAmount() {
+        return totalAmount.subtract(getPaidAmount());
+    }
+
+    public PaymentStatus getPaymentStatus() {
+        BigDecimal paid = getPaidAmount();
+        if (paid.signum() == 0 && totalAmount.signum() > 0)
+            return PaymentStatus.BELUM_BAYAR;
+        if (paid.compareTo(totalAmount) >= 0)
+            return PaymentStatus.LUNAS;
+        return PaymentStatus.SEBAGIAN;
+    }
+
     public Long getId() {
         return id;
     }

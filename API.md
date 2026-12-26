@@ -4,7 +4,7 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 - **Base URL:** `http://localhost:8080`
 - **Format:** JSON (`Content-Type: application/json`)
-- **Terakhir diperbarui:** sampai T07 (login, produk, bahan baku, pelanggan, periode PO, pesanan)
+- **Terakhir diperbarui:** sampai T08 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran)
 
 ## Aturan umum
 
@@ -48,6 +48,7 @@ Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `mess
 
 ### Penonaktifan, bukan penghapusan
 Tidak ada endpoint `DELETE`. Data dinonaktifkan dengan mengirim `active: false` lewat `PUT`.
+Pembayaran yang salah tidak dihapus, tetapi dibatalkan lewat endpoint khusus (lihat bagian Pembayaran).
 
 ### Aturan `PUT`
 Kirim **objek lengkap**. Field `active` yang tidak dikirim dianggap `true`, sehingga data nonaktif
@@ -188,7 +189,7 @@ Objek pelanggan:
 | Field | Tipe | Aturan |
 |---|---|---|
 | `name` | string | wajib |
-| `contact` | string | **opsional** |
+| `contact` | string | wajib |
 | `active` | boolean | bawaan `true` |
 
 ### `GET /api/customers`
@@ -284,11 +285,36 @@ Respons (satu pesanan):
       "unitPrice": 2000,
       "subtotal": 10000
     }
+  ],
+  "paidAmount": 3000,
+  "remainingAmount": 7000,
+  "paymentStatus": "SEBAGIAN",
+  "payments": [
+    {
+      "id": 1,
+      "amount": 3000,
+      "method": "TRANSFER",
+      "note": "DP",
+      "paidAt": "2026-12-21T10:00:00",
+      "active": true,
+      "type": "UANG_MUKA",
+      "voidedAt": null,
+      "voidReason": null
+    }
   ]
 }
 ```
 
 `status` bernilai `BARU`, `DIPRODUKSI`, `SELESAI`, atau `DIBATALKAN`.
+
+Field pembayaran di respons (semua **hanya baca**, dihitung server):
+
+| Field | Arti |
+|---|---|
+| `paidAmount` | Total pembayaran yang masih berlaku (yang dibatalkan tidak dihitung) |
+| `remainingAmount` | `totalAmount` dikurangi `paidAmount`. Ini sisa tagihan (piutang) |
+| `paymentStatus` | `BELUM_BAYAR`, `SEBAGIAN`, atau `LUNAS` |
+| `payments` | Riwayat pembayaran, urut dari yang pertama, termasuk yang dibatalkan |
 
 ### `GET /api/orders`
 Query (semua opsional):
@@ -306,6 +332,7 @@ Respons 200: pesanan yang tersimpan, dengan status `BARU`.
 
 ### `PUT /api/orders/{id}`
 Mengubah pelanggan, periode, catatan, dan isi pesanan. **Hanya bisa saat status `BARU`**, selain itu 400.
+Ditolak 400 juga jika total baru lebih kecil dari pembayaran yang sudah masuk.
 
 ### `PUT /api/orders/{id}/status`
 Body:
@@ -321,10 +348,63 @@ Respons 200: pesanan setelah diubah. 400 jika perpindahan status tidak diizinkan
 - Pesanan baru, atau pesanan yang dipindah periode, hanya boleh masuk periode `OPEN`.
 - Satu produk tidak boleh muncul dua kali di `items`.
 - Perpindahan status yang diizinkan:
-    - `BARU` ke `DIPRODUKSI`
-    - `DIPRODUKSI` ke `SELESAI`
-    - `BARU` atau `DIPRODUKSI` ke `DIBATALKAN`
-    - `SELESAI` dan `DIBATALKAN` adalah status akhir
+  - `BARU` ke `DIPRODUKSI`
+  - `DIPRODUKSI` ke `SELESAI`
+  - `BARU` atau `DIPRODUKSI` ke `DIBATALKAN`
+  - `SELESAI` dan `DIBATALKAN` adalah status akhir
+- Pesanan yang masih punya pembayaran berlaku **tidak bisa** dibatalkan (400). Batalkan pembayarannya dulu.
+
+---
+
+## Pembayaran (`/api/orders/{orderId}/payments`)
+
+Dua endpoint ini mengembalikan **pesanan lengkap** (bentuk sama dengan `GET /api/orders/{id}`),
+jadi total, sisa tagihan, dan riwayat pembayaran langsung terbarui. Tidak ada `GET` terpisah:
+daftar pembayaran ada di field `payments` pada pesanan.
+
+### `POST /api/orders/{orderId}/payments`
+Request:
+```json
+{ "amount": 3000, "method": "TRANSFER", "note": "DP" }
+```
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `amount` | angka | wajib, lebih dari 0, maksimal 2 angka di belakang koma |
+| `method` | string | wajib: `TUNAI`, `TRANSFER`, atau `QRIS` |
+| `note` | string | opsional, maksimal 255 karakter |
+
+Respons 200: pesanan setelah pembayaran dicatat. 404 jika pesanan tidak ada.
+
+Ditolak 400 jika:
+- nominal melebihi `remainingAmount`
+- pesanan sudah lunas
+- pesanan berstatus `DIBATALKAN`
+
+Pembayaran boleh dicatat saat pesanan `BARU`, `DIPRODUKSI`, atau `SELESAI`.
+Pesanan `SELESAI` yang masih punya sisa tagihan adalah piutang dan masih bisa dilunasi.
+
+### `PUT /api/orders/{orderId}/payments/{paymentId}/cancel`
+Membatalkan pembayaran yang salah input. Pembayaran **tidak dihapus**: tetap muncul di `payments`
+dengan `active: false`, tetapi tidak dihitung di `paidAmount`.
+
+Request:
+```json
+{ "reason": "salah input nominal" }
+```
+`reason` wajib, maksimal 255 karakter.
+
+Respons 200: pesanan setelah pembayaran dibatalkan. 404 jika pesanan atau pembayaran tidak ada.
+400 jika pembayaran itu sudah dibatalkan.
+
+### Jenis pembayaran (`type`)
+`type` dihitung server, tidak dikirim frontend:
+- `UANG_MUKA`: pembayaran yang belum membuat tagihan lunas
+- `PELUNASAN`: pembayaran yang membuat sisa tagihan menjadi 0
+- `null`: pembayaran yang sudah dibatalkan
+
+Jenis dihitung ulang dari urutan pembayaran yang masih berlaku, jadi bisa berubah setelah
+ada pembayaran yang dibatalkan.
 
 ---
 
@@ -335,8 +415,8 @@ Respons 200: pesanan setelah diubah. 400 jika perpindahan status tidak diizinkan
 | `ADMIN` | Akses penuh |
 | `STAFF` | Akses terbatas |
 
-Saat ini semua endpoint data (produk, bahan baku, pelanggan, periode PO, pesanan) bisa
-diakses oleh **semua pengguna yang sudah login**. Pembatasan per peran akan ditambahkan
+Saat ini semua endpoint data (produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran)
+bisa diakses oleh **semua pengguna yang sudah login**. Pembatasan per peran akan ditambahkan
 di T10, dan dokumen ini diperbarui saat itu.
 
 Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
@@ -347,6 +427,5 @@ Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
 
 ## Belum tersedia (menyusul)
 
-- Pembayaran dan piutang (T08)
 - Rekap produksi, mutasi stok, stok menipis (T09, T12)
 - Riwayat penjualan, keuangan dasar (T12, T13)

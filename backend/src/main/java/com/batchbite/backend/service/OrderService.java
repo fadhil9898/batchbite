@@ -60,7 +60,7 @@ public class OrderService {
     }
 
     public OrderResponse update(Long id, OrderRequest in) {
-        SalesOrder order = find(id);
+        SalesOrder order = findForUpdate(id);
         if (order.getStatus() != OrderStatus.BARU) {
             throw new BusinessException("Pesanan hanya bisa diubah saat berstatus BARU");
         }
@@ -72,12 +72,19 @@ public class OrderService {
         }
         order.setNote(in.note());
         applyItems(order, in.items());
+
+        BigDecimal paid = order.getPaidAmount();
+        if (order.getTotalAmount().compareTo(paid) < 0) {
+            throw new BusinessException("Total pesanan tidak boleh lebih kecil dari pembayaran yang sudah masuk (Rp"
+                    + paid.stripTrailingZeros().toPlainString() + ")");
+        }
+
         order.setUpdatedAt(LocalDateTime.now());
         return OrderResponse.from(orders.saveAndFlush(order));
     }
 
     public OrderResponse changeStatus(Long id, OrderStatus next) {
-        SalesOrder order = find(id);
+        SalesOrder order = findForUpdate(id);
         OrderStatus current = order.getStatus();
         boolean allowed = switch (current) {
             case BARU -> next == OrderStatus.DIPRODUKSI || next == OrderStatus.DIBATALKAN;
@@ -86,6 +93,9 @@ public class OrderService {
         };
         if (!allowed) {
             throw new BusinessException("Status " + current + " tidak bisa diubah ke " + next);
+        }
+        if (next == OrderStatus.DIBATALKAN && order.getPaidAmount().signum() > 0) {
+            throw new BusinessException("Pesanan sudah ada pembayaran. Batalkan pembayarannya dulu sebelum membatalkan pesanan");
         }
         order.setStatus(next);
         order.setUpdatedAt(LocalDateTime.now());
@@ -121,6 +131,11 @@ public class OrderService {
 
     private SalesOrder find(Long id) {
         return orders.findById(id)
+                .orElseThrow(() -> new NotFoundException("Pesanan tidak ditemukan"));
+    }
+
+    private SalesOrder findForUpdate(Long id) {
+        return orders.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Pesanan tidak ditemukan"));
     }
 
