@@ -1,39 +1,58 @@
-const BASE = "http://10.10.6.38:8080";
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
-export const getToken = () => localStorage.getItem("token"); 
+export const getToken = () => localStorage.getItem("token");
 
-export async function login(username, password) {
-    const res = await fetch(BASE + "/api/auth/login", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ username, password })
-    });
-
-    if (!res.ok) {
-        throw new Error("Username atau password salah");
-    }
-
-    return res.json();
+// Dipanggil saat backend menolak token (401). Diisi oleh App.jsx.
+let onSessionExpired = () => {};
+export function setOnSessionExpired(callback) {
+  onSessionExpired = callback;
 }
 
-export async function api(pats, options = {}) {
-    const res = await fetch(BASE + pats, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(getToken()
-                ? { "Authorization": `Bearer ${getToken()}` }
-                : {}),
-            ...options.headers
-        }
-    });
-    if (res.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        window.location.reload();
-    }
+const FALLBACK_MESSAGES = {
+  401: "Sesi berakhir. Silakan masuk lagi.",
+  403: "Peran kamu tidak diizinkan membuka atau mengubah data ini.",
+  404: "Data tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+};
 
-    return res;
+// Mengembalikan isi respons. Kalau gagal, melempar Error:
+// err.message untuk ditampilkan, err.fields untuk pesan per isian.
+export async function api(path, { method = "GET", body } = {}) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers["Content-Type"] = "application/json";
+
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(`Tidak bisa terhubung ke backend (${BASE}). Pastikan backend sudah menyala.`);
+  }
+
+  // Sebagian respons error dari backend tidak punya isi.
+  const data = await res.json().catch(() => null);
+  if (res.ok) return data;
+
+  const message =
+    data?.message || FALLBACK_MESSAGES[res.status] || `Terjadi kesalahan di server (${res.status}).`;
+
+  // 401 saat login berarti password salah, bukan sesi berakhir.
+  if (res.status === 401 && path !== "/api/auth/login") onSessionExpired(message);
+
+  const error = new Error(message);
+  error.status = res.status;
+  error.fields = {};
+  if (res.status === 400 && data) {
+    error.fields = { ...data };
+    delete error.fields.message;
+  }
+  throw error;
+}
+
+export function login(username, password) {
+  return api("/api/auth/login", { method: "POST", body: { username, password } });
 }
