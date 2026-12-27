@@ -41,7 +41,7 @@ public class StockService {
         };
 
         if (newBalance.signum() < 0) {
-            throw new BusinessException("Stok tidak cukup. sisa "
+            throw new BusinessException("Stok tidak cukup. Sisa "
                     + balance.stripTrailingZeros().toPlainString() + " " + ingredient.getUnit());
         }
 
