@@ -11,8 +11,8 @@ import java.math.BigDecimal;
 public record StockMovementRequest(
         @NotNull(message = "Jenis mutasi wajib dipilih")
         StockMovementType type,
-        @NotNull(message = "jumlah wajib diisi")
-        @DecimalMin(value = "0.01", message = "jumlah harus lebih dari 0")
+        @NotNull(message = "Jumlah wajib diisi")
+        @DecimalMin(value = "0.01", message = "Jumlah harus lebih dari 0")
         @Digits(integer = 10, fraction = 2, message = "Jumlah maksimal 2 angka di belakang koma")
         BigDecimal quantity,
 

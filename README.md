@@ -12,8 +12,8 @@ usaha **Cireng 94 Naga**. Proyek tugas besar Rekayasa Perangkat Lunak.
 
 Dokumentasi endpoint ada di [API.md](API.md).
 
-> Status: dalam pengembangan. Fitur yang sudah ada: dalam pengembangan. Fitur yang sudah ada: login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran,
-> mutasi stok, dan rekap produksi.
+> Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
+> periode PO, pesanan, pembayaran, mutasi stok, rekap produksi, dan otorisasi per peran.
 
 
 ## Struktur repo
@@ -92,6 +92,7 @@ Backend harus sedang berjalan. Alamat API ada di `frontend/src/api.js` (`http://
 | Login selalu gagal dengan pesan validasi | Password minimal 8 karakter |
 | Semua panggilan API gagal dari browser | Vite pindah port (lihat catatan CORS), atau backend belum jalan |
 | `mvnw` / `node` "not recognized" | Tutup dan buka lagi terminal setelah memasang alat |
+| Aksi ditolak dengan status 403 saat login sebagai `staff` | Memang dibatasi, lihat bagian "Akun dan peran". Masuk sebagai `admin` untuk mengubah data master |
 
 ## Aturan kerja tim
 
@@ -100,3 +101,18 @@ Backend harus sedang berjalan. Alamat API ada di `frontend/src/api.js` (`http://
 - Beri tahu di grup kalau mengubah `frontend/src/api.js` atau konfigurasi bersama.
 - Jangan commit password, kunci JWT, atau file `.env`.
 - Perhitungan penting (total tagihan, sisa bayar, stok) dilakukan di backend, bukan di frontend.
+
+## Akun dan peran
+
+Ada dua peran. Dosen yang menguji sebaiknya mencoba keduanya.
+
+| Aksi | `admin` (ADMIN) | `staff` (STAFF) |
+|---|---|---|
+| Melihat semua data, rekap produksi, stok menipis | ya | ya |
+| Membuat dan mengubah pesanan | ya | ya |
+| Mencatat pembayaran dan mutasi stok | ya | ya |
+| Menambah dan mengubah produk (harga), bahan baku, pelanggan, periode PO | ya | tidak |
+| Membatalkan pembayaran | ya | tidak |
+
+Aksi yang tidak diizinkan dijawab backend dengan status 403. Aturan ini dijaga di backend,
+bukan hanya dengan menyembunyikan tombol di tampilan.

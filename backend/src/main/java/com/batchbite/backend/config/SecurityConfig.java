@@ -1,10 +1,9 @@
 package com.batchbite.backend.config;
 
-import com.batchbite.backend.config.JwtAuthFilter;
 import com.batchbite.backend.service.JwtService;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -39,14 +38,32 @@ public class SecurityConfig {
                     })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write(
+                                    "{\"message\":\"Anda tidak punya izin untuk aksi ini\"}");
                         })
                 )
 
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/ping","/api/auth/login").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/staff/**").hasAnyRole("ADMIN","STAFF")
                         .requestMatchers("/error").permitAll()
+
+                        //endpoint khusus pengujian peran
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
+
+                        //master data : hanya ADMIN yang boleh menambah dan mengubah
+                        .requestMatchers(HttpMethod.POST,
+                                        "/api/products", "/api/ingredients",
+                                        "/api/customers", "/api/po-periods").hasRole("ADMIN")
+                                .requestMatchers(HttpMethod.PUT,
+                                        "/api/products/*", "/api/ingredients/*",
+                                        "/api/customers/*", "/api/po-periods/*").hasRole("ADMIN")
+
+                        //pembatalan pembayaran: hanya admin
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/orders/*/payments/*/cancel").hasRole("ADMIN")
+                        //sisanya (semua GET, pesanan, pembayaran, mutasi stok): semua yang login
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

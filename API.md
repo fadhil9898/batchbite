@@ -4,7 +4,7 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 - **Base URL:** `http://localhost:8080`
 - **Format:** JSON (`Content-Type: application/json`)
-- **Terakhir diperbarui:** sampai T09 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi stok, rekap produksi)
+- **Terakhir diperbarui:** sampai T10 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi stok, rekap produksi, otorisasi per peran)
 
 ## Aturan umum
 
@@ -24,8 +24,8 @@ Token didapat dari login. Token tanpa header, salah, atau kedaluwarsa menghasilk
 |---|---|
 | 200 | Berhasil (termasuk saat membuat data baru) |
 | 400 | Data tidak valid atau melanggar aturan bisnis. Body berisi field `message` |
-| 401 | Belum login, token salah, atau token kedaluwarsa |
-| 403 | Login, tapi peran tidak diizinkan |
+| 401 | Belum login, token salah, atau token kedaluwarsa. Body kosong |
+| 403 | Sudah login, tapi peran tidak diizinkan untuk aksi ini. Lihat bagian "Peran pengguna" |
 | 404 | Data dengan `id` itu tidak ditemukan |
 
 ### Bentuk error validasi (400)
@@ -46,6 +46,14 @@ Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `mess
 ```json
 { "message": "Periode PO sudah ditutup" }
 ```
+
+### Ditolak karena peran (403)
+
+```json
+{ "message": "Anda tidak punya izin untuk aksi ini" }
+```
+Izin dicek **sebelum** validasi dan sebelum data dicari. Jadi `STAFF` yang memanggil endpoint
+khusus `ADMIN` selalu mendapat 403, bukan 400 atau 404, apa pun isi permintaannya.
 
 ### Penonaktifan, bukan penghapusan
 Tidak ada endpoint `DELETE`. Data dinonaktifkan dengan mengirim `active: false` lewat `PUT`.
@@ -79,7 +87,8 @@ Respons 200:
 ```json
 { "token": "eyJhbGciOi...", "username": "admin", "role": "ADMIN" }
 ```
-`role` bernilai `ADMIN` atau `STAFF`.
+`role` bernilai `ADMIN` atau `STAFF`. Frontend memakainya untuk menampilkan atau menyembunyikan tombol,
+tetapi yang menjaga izin tetap backend.
 
 Respons 401 (username atau password salah, atau akun nonaktif):
 ```json
@@ -119,17 +128,17 @@ Objek produk:
 | `active` | boolean | bawaan `true` |
 
 ### `GET /api/products`
-Query (opsional):
+Semua yang login. Query (opsional):
 - `q` : cari sebagian nama (tidak membedakan huruf besar kecil)
 - `includeInactive` : `true` untuk ikut menampilkan yang nonaktif (bawaan `false`)
 
 Respons 200: array produk.
 
 ### `POST /api/products`
-Body: objek produk tanpa `id`. Respons 200: produk yang tersimpan (dengan `id`).
+**Hanya `ADMIN`.** Body: objek produk tanpa `id`. Respons 200: produk yang tersimpan (dengan `id`).
 
 ### `PUT /api/products/{id}`
-Body: objek produk lengkap. Field yang diubah: `name`, `price`, `unit`, `active`.
+**Hanya `ADMIN`.** Body: objek produk lengkap. Field yang diubah: `name`, `price`, `unit`, `active`.
 Respons 200: produk setelah diubah. 404 jika `id` tidak ada.
 
 > Mengubah `price` tidak mengubah pesanan yang sudah dibuat (harga di pesanan adalah snapshot).
@@ -164,20 +173,21 @@ Objek bahan baku:
 > (bagian "Mutasi stok dan stok menipis"), supaya setiap perubahan tercatat riwayatnya.
 
 ### `GET /api/ingredients`
-Query dan respons sama seperti produk (`q`, `includeInactive`).
+Semua yang login. Query dan respons sama seperti produk (`q`, `includeInactive`).
 
 ### `POST /api/ingredients`
-Body: objek bahan baku tanpa `id`. Respons 200: bahan baku yang tersimpan.
+**Hanya `ADMIN`.** Body: objek bahan baku tanpa `id`. Respons 200: bahan baku yang tersimpan.
 
 ### `PUT /api/ingredients/{id}`
-Field yang diubah: `name`, `unit`, `minStock`, `active`. Respons 200, atau 404.
+**Hanya `ADMIN`.** Field yang diubah: `name`, `unit`, `minStock`, `active`. Respons 200, atau 404.
 
 ---
 
 ## Mutasi stok dan stok menipis
 
 ### `POST /api/ingredients/{id}/stock-movements`
-Mencatat stok masuk atau keluar untuk satu bahan baku. Saldo (`stockBalance`) ikut berubah.
+Semua yang login (`ADMIN` dan `STAFF`). Mencatat stok masuk atau keluar untuk satu bahan baku.
+Saldo (`stockBalance`) ikut berubah.
 
 Request:
 ```json
@@ -215,7 +225,7 @@ Ditolak 400 jika:
 > Penyesuaian stok (koreksi dengan alasan) dan daftar riwayat mutasi menyusul di T12.
 
 ### `GET /api/ingredients/low-stock`
-Bahan baku **aktif** yang `stockBalance` kurang dari atau sama dengan `minStock`, urut nama.
+Semua yang login. Bahan baku **aktif** yang `stockBalance` kurang dari atau sama dengan `minStock`, urut nama.
 Respons 200: array objek bahan baku (bentuk sama dengan `GET /api/ingredients`).
 
 > Bahan baku dengan `minStock` 0 dan saldo 0 ikut tampil, karena 0 kurang dari atau sama dengan 0.
@@ -242,13 +252,13 @@ Objek pelanggan:
 | `active` | boolean | bawaan `true` |
 
 ### `GET /api/customers`
-Query dan respons sama seperti produk (`q`, `includeInactive`).
+Semua yang login. Query dan respons sama seperti produk (`q`, `includeInactive`).
 
 ### `POST /api/customers`
-Body: objek pelanggan tanpa `id`. Respons 200: pelanggan yang tersimpan.
+**Hanya `ADMIN`.** Body: objek pelanggan tanpa `id`. Respons 200: pelanggan yang tersimpan.
 
 ### `PUT /api/customers/{id}`
-Field yang diubah: `name`, `contact`, `active`. Respons 200, atau 404.
+**Hanya `ADMIN`.** Field yang diubah: `name`, `contact`, `active`. Respons 200, atau 404.
 
 ---
 
@@ -274,22 +284,24 @@ Objek periode:
 | `status` | string | `OPEN` atau `CLOSED`. Saat `POST` bawaan `OPEN`. Saat `PUT`, jika tidak dikirim, status tidak berubah |
 
 ### `GET /api/po-periods`
-Semua periode, terbaru dulu. Respons 200: array periode.
+Semua yang login. Semua periode, terbaru dulu. Respons 200: array periode.
 
 ### `GET /api/po-periods/{id}`
-Respons 200: satu periode, atau 404.
+Semua yang login. Respons 200: satu periode, atau 404.
 
 ### `POST /api/po-periods`
-Body: `name`, `openDate`, `closeDate`, `status` (opsional). Respons 200: periode yang tersimpan.
+**Hanya `ADMIN`.** Body: `name`, `openDate`, `closeDate`, `status` (opsional). Respons 200: periode yang tersimpan.
 
 ### `PUT /api/po-periods/{id}`
-Body: objek lengkap. Respons 200, atau 404. Dipakai juga untuk menutup periode (`"status": "CLOSED"`).
+**Hanya `ADMIN`.** Body: objek lengkap. Respons 200, atau 404. Dipakai juga untuk menutup periode (`"status": "CLOSED"`).
 
 > Status diubah manual. Periode **tidak** tertutup otomatis saat lewat `closeDate`.
 
 ---
 
 ## Pesanan (`/api/orders`)
+
+Semua endpoint pesanan terbuka untuk `ADMIN` dan `STAFF`.
 
 Request untuk `POST` dan `PUT` (objek lengkap):
 ```json
@@ -412,6 +424,8 @@ jadi total, sisa tagihan, dan riwayat pembayaran langsung terbarui. Tidak ada `G
 daftar pembayaran ada di field `payments` pada pesanan.
 
 ### `POST /api/orders/{orderId}/payments`
+Semua yang login (`ADMIN` dan `STAFF`).
+
 Request:
 ```json
 { "amount": 3000, "method": "TRANSFER", "note": "DP" }
@@ -434,8 +448,8 @@ Pembayaran boleh dicatat saat pesanan `BARU`, `DIPRODUKSI`, atau `SELESAI`.
 Pesanan `SELESAI` yang masih punya sisa tagihan adalah piutang dan masih bisa dilunasi.
 
 ### `PUT /api/orders/{orderId}/payments/{paymentId}/cancel`
-Membatalkan pembayaran yang salah input. Pembayaran **tidak dihapus**: tetap muncul di `payments`
-dengan `active: false`, tetapi tidak dihitung di `paidAmount`.
+**Hanya `ADMIN`.** Membatalkan pembayaran yang salah input. Pembayaran **tidak dihapus**: tetap muncul
+di `payments` dengan `active: false`, tetapi tidak dihitung di `paidAmount`.
 
 Request:
 ```json
@@ -460,7 +474,7 @@ ada pembayaran yang dibatalkan.
 ## Rekap produksi (`/api/production`)
 
 ### `GET /api/production`
-Kebutuhan produksi per produk, dijumlahkan dari item pesanan.
+Semua yang login. Kebutuhan produksi per produk, dijumlahkan dari item pesanan.
 
 Query (opsional):
 - `periodId` : hanya pesanan di periode itu. Jika tidak dikirim, semua periode digabung
@@ -504,14 +518,26 @@ Aturan:
 
 ## Peran pengguna
 
-| Peran | Keterangan |
-|---|---|
-| `ADMIN` | Akses penuh |
-| `STAFF` | Akses terbatas |
+Peran dibaca dari token saat login (`role`: `ADMIN` atau `STAFF`).
 
-Saat ini semua endpoint data (produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran,
-mutasi stok, rekap produksi) bisa diakses oleh **semua pengguna yang sudah login**. Pembatasan
-per peran akan ditambahkan di T10, dan dokumen ini diperbarui saat itu.
+| Aksi | `ADMIN` | `STAFF` |
+|---|---|---|
+| Semua `GET` (lihat data, rekap produksi, stok menipis) | ya | ya |
+| Buat dan ubah pesanan, ganti status pesanan | ya | ya |
+| Catat pembayaran | ya | ya |
+| Catat mutasi stok (masuk dan keluar) | ya | ya |
+| `POST` dan `PUT` produk (termasuk harga) | ya | **tidak** (403) |
+| `POST` dan `PUT` bahan baku | ya | **tidak** (403) |
+| `POST` dan `PUT` pelanggan | ya | **tidak** (403) |
+| `POST` dan `PUT` periode PO | ya | **tidak** (403) |
+| Batalkan pembayaran | ya | **tidak** (403) |
+
+Catatan:
+- `STAFF` tidak bisa menambah pelanggan baru. Saat menginput pesanan, `STAFF` hanya bisa memilih pelanggan yang sudah ada.
+- Izin dicek **sebelum** validasi dan pencarian data, jadi `STAFF` selalu mendapat 403 untuk aksi di atas.
+- Peran diambil dari token, bukan dicek ulang ke database tiap permintaan. Kalau peran sebuah akun
+  berubah, token lama tetap berlaku sampai kedaluwarsa.
+- Menyembunyikan tombol di tampilan hanya kenyamanan. Pengaman yang sebenarnya adalah backend ini.
 
 Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):
 - `GET /api/admin/test` : hanya `ADMIN`
