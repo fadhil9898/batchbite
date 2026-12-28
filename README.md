@@ -1,6 +1,6 @@
 # BatchBite
 
-Aplikasi web untuk mengelola preorder (PO), produksi, stok, pembayaran, dan keuangan
+Aplikasi web untuk mengelola preorder (PO), produksi, stok, dan pembayaran
 usaha **Cireng 94 Naga**. Proyek tugas besar Rekayasa Perangkat Lunak.
 
 | Bagian | Teknologi |
@@ -12,10 +12,9 @@ usaha **Cireng 94 Naga**. Proyek tugas besar Rekayasa Perangkat Lunak.
 
 Dokumentasi endpoint ada di [API.md](API.md).
 
-> > Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
+> Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
 > periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi,
 > riwayat penjualan dengan filter, dan otorisasi per peran.
-
 
 ## Struktur repo
 
@@ -48,7 +47,7 @@ batchbite/
 3. Buka `application.properties` dan isi semua nilai yang masih kosong:
 
    | Kunci | Isi |
-   |---|---|
+      |---|---|
    | `spring.datasource.username` | username MySQL (biasanya `root`) |
    | `spring.datasource.password` | password MySQL kamu |
    | `app.jwt.secret` | teks acak, **minimal 32 karakter** |
@@ -86,6 +85,7 @@ VITE_API_URL=http://alamat-backend:8080
 ```
 
 File `.env.local` tidak ikut di-commit.
+
 > Backend hanya mengizinkan permintaan dari `http://localhost:5173` (CORS). Kalau Vite
 > pindah ke port lain karena 5173 terpakai, panggilan API akan gagal. Tutup proses Vite
 > yang lama lalu jalankan ulang.
@@ -100,13 +100,14 @@ File `.env.local` tidak ikut di-commit.
 | Semua panggilan API gagal dari browser | Vite pindah port (lihat catatan CORS), atau backend belum jalan |
 | `mvnw` / `node` "not recognized" | Tutup dan buka lagi terminal setelah memasang alat |
 | Aksi ditolak dengan status 403 saat login sebagai `staff` | Memang dibatasi, lihat bagian "Akun dan peran". Masuk sebagai `admin` untuk mengubah data master |
+| Error "Data truncated" saat penyesuaian stok | Database lama: jalankan `ALTER TABLE stock_movements MODIFY COLUMN movement_type ENUM('MASUK','KELUAR','PENYESUAIAN') NOT NULL;`. Database baru tidak perlu |
 
 ## Aturan kerja tim
 
 - `git pull` sebelum mulai bekerja, commit kecil dan sering.
 - Frontend dikerjakan di `frontend/`, backend di `backend/`.
 - Beri tahu di grup kalau mengubah `frontend/src/api.js` atau konfigurasi bersama.
-- Jangan commit password, kunci JWT, atau file `.env`.
+- Jangan commit password, kunci JWT, atau file `.env` dan `.env.local`.
 - Perhitungan penting (total tagihan, sisa bayar, stok) dilakukan di backend, bukan di frontend.
 
 ## Akun dan peran
@@ -117,7 +118,7 @@ Ada dua peran. Dosen yang menguji sebaiknya mencoba keduanya.
 |---|---|---|
 | Melihat semua data, rekap produksi, stok menipis | ya | ya |
 | Membuat dan mengubah pesanan | ya | ya |
-| Mencatat pembayaran dan mutasi stok | ya | ya |
+| Mencatat pembayaran, mutasi stok, dan penyesuaian stok | ya | ya |
 | Menambah dan mengubah produk (harga), bahan baku, pelanggan, periode PO | ya | tidak |
 | Membatalkan pembayaran | ya | tidak |
 
