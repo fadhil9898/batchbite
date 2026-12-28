@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -34,11 +35,18 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> list(Long periodId, OrderStatus status, String q) {
+    public List<OrderResponse> list(Long periodId, OrderStatus status, PaymentStatus paymentStatus,
+                                    LocalDate from, LocalDate to, String q) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BusinessException("Tanggal awal tidak boleh setelah tanggal akhir");
+        }
         String keyword = q.trim().toLowerCase(Locale.ROOT);
         return orders.findAll().stream()
                 .filter(o -> periodId == null || o.getPeriod().getId().equals(periodId))
                 .filter(o -> status == null || o.getStatus() == status)
+                .filter(o -> paymentStatus == null || o.getPaymentStatus() == paymentStatus)
+                .filter(o -> from == null || !o.getCreatedAt().toLocalDate().isBefore(from))
+                .filter(o -> to == null || !o.getCreatedAt().toLocalDate().isAfter(to))
                 .filter(o -> o.getCustomer().getName().toLowerCase(Locale.ROOT).contains(keyword))
                 .sorted(Comparator.comparing(SalesOrder::getId).reversed())
                 .map(OrderResponse::from)

@@ -4,10 +4,13 @@ import com.batchbite.backend.dto.OrderRequest;
 import com.batchbite.backend.dto.OrderResponse;
 import com.batchbite.backend.dto.StatusRequest;
 import com.batchbite.backend.entity.OrderStatus;
+import com.batchbite.backend.entity.PaymentStatus;
 import com.batchbite.backend.service.OrderService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -24,8 +27,11 @@ public class OrderController {
     public List<OrderResponse> list(
             @RequestParam(required = false) Long periodId,
             @RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "") String q) {
-        return service.list(periodId, status, q);
+        return service.list(periodId, status, paymentStatus, from, to, q);
     }
 
     @GetMapping("/{id}")

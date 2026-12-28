@@ -53,9 +53,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
 
                         //master data : hanya ADMIN yang boleh menambah dan mengubah
-                        .requestMatchers(HttpMethod.POST,
-                                        "/api/products", "/api/ingredients",
-                                        "/api/customers", "/api/po-periods").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/ingredients/*/stock-adjustments")
+                        .hasRole("ADMIN")
                                 .requestMatchers(HttpMethod.PUT,
                                         "/api/products/*", "/api/ingredients/*",
                                         "/api/customers/*", "/api/po-periods/*").hasRole("ADMIN")

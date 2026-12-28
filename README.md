@@ -12,8 +12,9 @@ usaha **Cireng 94 Naga**. Proyek tugas besar Rekayasa Perangkat Lunak.
 
 Dokumentasi endpoint ada di [API.md](API.md).
 
-> Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
-> periode PO, pesanan, pembayaran, mutasi stok, rekap produksi, dan otorisasi per peran.
+> > Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
+> periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi,
+> riwayat penjualan dengan filter, dan otorisasi per peran.
 
 
 ## Struktur repo
@@ -77,8 +78,14 @@ npm run dev
 
 Buka `http://localhost:5173`, lalu login dengan akun `admin` atau `staff`.
 
-Backend harus sedang berjalan. Alamat API ada di `frontend/src/api.js` (`http://localhost:8080`).
+Backend harus sedang berjalan. Alamat API bawaannya `http://localhost:8080`. Kalau backend ada di
+alamat lain, buat file `frontend/.env.local` berisi:
 
+```
+VITE_API_URL=http://alamat-backend:8080
+```
+
+File `.env.local` tidak ikut di-commit.
 > Backend hanya mengizinkan permintaan dari `http://localhost:5173` (CORS). Kalau Vite
 > pindah ke port lain karena 5173 terpakai, panggilan API akan gagal. Tutup proses Vite
 > yang lama lalu jalankan ulang.
@@ -116,3 +123,9 @@ Ada dua peran. Dosen yang menguji sebaiknya mencoba keduanya.
 
 Aksi yang tidak diizinkan dijawab backend dengan status 403. Aturan ini dijaga di backend,
 bukan hanya dengan menyembunyikan tombol di tampilan.
+
+## Di luar cakupan versi ini
+
+- Keuangan dasar dan laba-rugi (INO-02): dipotong dari versi ini, tidak ada endpoint maupun halamannya.
+- Konversi satuan `porsi` ke `potong` pada rekap produksi: produk dihitung apa adanya.
+- Integrasi WhatsApp dan payment gateway: pesanan tetap dimasukkan manual.
