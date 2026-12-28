@@ -45,6 +45,30 @@ public class SalesOrder {
     @OrderBy("id")
     private List<Payment> payments = new ArrayList<>();
 
+    @OneToMany(mappedBy = "order")
+    @OrderBy("id")
+    private List<PaymentProof> proofs = new ArrayList<>();
+
+    // Diberikan ke pelanggan supaya bisa mengirim bukti bayar baru tanpa login
+    @Column(unique = true, length = 40)
+    private String repaymentCode;
+
+    public List<PaymentProof> getProofs() {
+        return proofs;
+    }
+
+    public boolean hasPendingProof() {
+        return proofs.stream().anyMatch(PaymentProof::isPending);
+    }
+
+    public String getRepaymentCode() {
+        return repaymentCode;
+    }
+
+    public void setRepaymentCode(String repaymentCode) {
+        this.repaymentCode = repaymentCode;
+    }
+
     public List<Payment> getPayments() {
         return payments;
     }

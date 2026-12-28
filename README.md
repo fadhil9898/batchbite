@@ -14,11 +14,14 @@ Dokumentasi endpoint ada di [API.md](API.md).
 
 > Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
 > periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi,
-> riwayat penjualan dengan filter, dan otorisasi per peran.
+> riwayat penjualan dengan filter, otorisasi per peran, pemesanan oleh pelanggan, dan bukti bayar.
 >
 > Layar yang sudah ada di frontend: Masuk, Pesanan (daftar, input, dan rincian), Rekap produksi, Stok,
 > Produk, Pelanggan, Riwayat penjualan, dan Periode PO (khusus Admin). Pembayaran, status, dan isi
 > pesanan yang masih Baru diatur dari rincian pesanan.
+>
+> Pelanggan memesan tanpa login di `http://localhost:5173/#pesan`: halaman awal, form pesanan, dan
+> kirim ulang bukti bayar. Admin menerima atau menolak buktinya dari rincian pesanan.
 
 ## Struktur repo
 
@@ -125,6 +128,8 @@ Ada dua peran. Dosen yang menguji sebaiknya mencoba keduanya.
 | Mencatat pembayaran, mutasi stok, dan penyesuaian stok | ya | ya |
 | Menambah dan mengubah produk (harga), bahan baku, pelanggan, periode PO | ya | tidak |
 | Membatalkan pembayaran | ya | tidak |
+| Melihat bukti bayar dan membuat kode bayar ulang | ya | ya |
+| Menerima atau menolak bukti bayar | ya | tidak |
 
 Aksi yang tidak diizinkan dijawab backend dengan status 403. Aturan ini dijaga di backend,
 bukan hanya dengan menyembunyikan tombol di tampilan.
@@ -133,4 +138,7 @@ bukan hanya dengan menyembunyikan tombol di tampilan.
 
 - Keuangan dasar dan laba-rugi (INO-02): dipotong dari versi ini, tidak ada endpoint maupun halamannya.
 - Konversi satuan `porsi` ke `potong` pada rekap produksi: produk dihitung apa adanya.
-- Integrasi WhatsApp dan payment gateway: pesanan tetap dimasukkan manual.
+- Integrasi WhatsApp dan payment gateway: bukti bayar diperiksa manual oleh Admin, dan kode bayar ulang
+  dikirim sendiri ke pelanggan.
+- Akun pelanggan, kuota per periode, dan pembatasan jumlah kiriman (rate limit) di halaman pelanggan.
+  Pasang rate limit sebelum halaman ini dibuka ke internet, karena siapa pun bisa mengirim foto.

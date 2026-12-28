@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -45,6 +48,24 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.badRequest()
                 .body(Map.of("message", "Format data tidak valid"));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<Map<String, String>> missingPart(
+            MissingServletRequestPartException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", "photo".equals(ex.getRequestPartName())
+                        ? "Foto bukti bayar wajib diunggah"
+                        : "Format data tidak valid"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> uploadTooLarge(
+            MaxUploadSizeExceededException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", "Ukuran foto maksimal 5 MB"));
     }
 
     @ExceptionHandler(BusinessException.class)

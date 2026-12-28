@@ -13,7 +13,8 @@ public record OrderResponse(
         OrderStatus status, BigDecimal totalAmount, String note,
         LocalDateTime createdAt, LocalDateTime updatedAt, List<Item> items,
         BigDecimal paidAmount, BigDecimal remainingAmount, PaymentStatus paymentStatus,
-        List<PaymentResponse> payments) {
+        List<PaymentResponse> payments,
+        List<PaymentProofResponse> proofs, String repaymentCode) {
 
     public record Item(Long productId, String productName, String unit,
                        int quantity, BigDecimal unitPrice, BigDecimal subtotal) {
@@ -32,6 +33,8 @@ public record OrderResponse(
                 o.getStatus(), o.getTotalAmount(), o.getNote(),
                 o.getCreatedAt(), o.getUpdatedAt(), items,
                 o.getPaidAmount(), o.getRemainingAmount(), o.getPaymentStatus(),
-                PaymentResponse.listFrom(o));
+                PaymentResponse.listFrom(o),
+                o.getProofs().stream().map(PaymentProofResponse::from).toList(),
+                o.getRepaymentCode());
     }
 }

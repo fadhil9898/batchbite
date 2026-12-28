@@ -1,24 +1,25 @@
 import OrderRow from "../components/OrderRow";
 import { Card, Empty, Field, Loadable, PageHeader, SelectField, Stat } from "../components/ui";
 import { formatNumber, formatRupiah, sumBy } from "../lib/format";
-import { isCancelled, ORDER_STATUS, outstanding, PAYMENT_STATUS, toOptions } from "../lib/orders";
+import { isCancelled, ORDER_STATUS, outstanding, PAYMENT_LABELS, paymentState, toOptions } from "../lib/orders";
 import { useApi, withQuery } from "../lib/useApi";
 import { useFilters } from "../lib/useFilters";
 
 const NO_FILTERS = { periodId: "", customerId: "", paymentStatus: "", status: "", from: "", to: "" };
 
 function Results({ filters }) {
-  const { customerId, ...query } = filters;
+  const { customerId, paymentStatus, ...query } = filters;
   const request = useApi([withQuery("/api/orders", query)]);
 
   return (
     <Loadable request={request}>
       {([orders]) => {
-        // API tidak punya filter id pelanggan, dan tetap memberi status bayar pada pesanan batal.
+        // API tidak punya filter id pelanggan dan keadaan bukti bayar.
+        // API juga tetap memberi status bayar pada pesanan batal.
         const shown = orders.filter(
           (order) =>
             (!customerId || String(order.customerId) === customerId) &&
-            !(filters.paymentStatus && isCancelled(order)),
+            (!paymentStatus || (!isCancelled(order) && paymentState(order) === paymentStatus)),
         );
         const active = shown.filter((order) => !isCancelled(order));
         return (
@@ -83,7 +84,7 @@ export default function SalesHistory() {
                 />
                 <SelectField
                   label="Status bayar"
-                  options={[["", "Semua status bayar"], ...toOptions(PAYMENT_STATUS)]}
+                  options={[["", "Semua status bayar"], ...toOptions(PAYMENT_LABELS)]}
                   {...bind("paymentStatus")}
                 />
                 <SelectField

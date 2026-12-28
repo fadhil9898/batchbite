@@ -4,6 +4,7 @@ import com.batchbite.backend.dto.OrderResponse;
 import com.batchbite.backend.dto.PaymentRequest;
 import com.batchbite.backend.entity.OrderStatus;
 import com.batchbite.backend.entity.Payment;
+import com.batchbite.backend.entity.PaymentMethod;
 import com.batchbite.backend.entity.SalesOrder;
 import com.batchbite.backend.exception.BusinessException;
 import com.batchbite.backend.exception.NotFoundException;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Service
 @Transactional
@@ -33,17 +35,25 @@ public class PaymentService {
             throw new BusinessException("Pesanan yang dibatalkan tidak bisa menerima pembayaran");
         }
 
+        if (order.hasPendingProof()) {
+            throw new BusinessException("Ada bukti bayar yang menunggu diperiksa. Terima atau tolak bukti itu dulu");
+        }
+        record(order, in.amount(), in.method(), in.note(), LocalDateTime.now());
+        return OrderResponse.from(order);
+    }
+
+    // Pesanan harus sudah dikunci oleh pemanggil
+    void record(SalesOrder order, BigDecimal amount, PaymentMethod method, String note, LocalDateTime paidAt) {
         BigDecimal remaining = order.getRemainingAmount();
         if (remaining.signum() <= 0) {
             throw new BusinessException("Pesanan sudah lunas");
         }
-        if (in.amount().compareTo(remaining) > 0) {
+        if (amount.compareTo(remaining) > 0) {
             throw new BusinessException("Nominal melebihi sisa tagihan (Rp" + plain(remaining) + ")");
         }
 
-        Payment payment = payments.save(new Payment(order, in.amount(), in.method(), in.note()));
+        Payment payment = payments.save(new Payment(order, amount, method, note, paidAt));
         order.getPayments().add(payment);
-        return OrderResponse.from(order);
     }
 
     public OrderResponse cancel(Long orderId, Long paymentId, String reason) {

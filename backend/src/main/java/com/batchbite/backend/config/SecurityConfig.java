@@ -48,6 +48,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/ping", "/api/auth/login").permitAll()
                         .requestMatchers("/error").permitAll()
 
+                        // halaman pelanggan, tanpa login
+                        .requestMatchers("/api/public/**").permitAll()
+
                         // endpoint khusus pengujian peran
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
@@ -63,6 +66,11 @@ public class SecurityConfig {
                         // pembatalan pembayaran: hanya ADMIN
                         .requestMatchers(HttpMethod.PUT,
                                 "/api/orders/*/payments/*/cancel").hasRole("ADMIN")
+
+                        // terima atau tolak bukti bayar: hanya ADMIN
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/orders/*/payment-proofs/*/accept",
+                                "/api/orders/*/payment-proofs/*/reject").hasRole("ADMIN")
 
                         // Pilihan B (penyesuaian stok khusus ADMIN): hapus tanda // di dua baris ini
                         // .requestMatchers(HttpMethod.POST,

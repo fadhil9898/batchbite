@@ -13,6 +13,7 @@ const MENU = [
     "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 7M19 15c2 1 3 3 3 6",
   ],
   ["riwayat", "Riwayat penjualan", "M4 12a8 8 0 108-8 8 8 0 00-7 4M4 4v4h4M12 8v5l3 2"],
+  ["pesan", "Halaman pelanggan", "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"],
 ];
 const ADMIN_MENU = [["periode", "Periode PO", "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"]];
 const TAB_COUNT = 4;

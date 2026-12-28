@@ -5,6 +5,7 @@ import { SessionContext } from "./lib/contexts";
 import { clearFilters } from "./lib/useFilters";
 import { useRoute } from "./lib/useRoute";
 import Login from "./Login";
+import { CustomerHome, CustomerOrder, CustomerRepayment } from "./pages/customer";
 import Customers from "./pages/Customers";
 import OrderDetail from "./pages/OrderDetail";
 import Orders from "./pages/Orders";
@@ -23,6 +24,13 @@ const PAGES = {
   riwayat: SalesHistory,
   periode: Periods,
   lainnya: MoreMenu,
+};
+
+// Halaman pelanggan, bisa dibuka tanpa login.
+const PUBLIC_PAGES = {
+  pesan: CustomerHome,
+  form: CustomerOrder,
+  "bayar-ulang": CustomerRepayment,
 };
 
 function readStoredUser() {
@@ -66,6 +74,11 @@ export default function App() {
   }, [logout]);
 
   const session = useMemo(() => ({ user, isAdmin: user?.role === "ADMIN", notify }), [user, notify]);
+
+  if (Object.hasOwn(PUBLIC_PAGES, route.hash)) {
+    const PublicPage = PUBLIC_PAGES[route.hash];
+    return <PublicPage key={route.hash} preview={Boolean(user)} />;
+  }
 
   if (!user) return <Login notice={loginNotice} onLogin={setUser} />;
 

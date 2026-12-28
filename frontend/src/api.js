@@ -16,22 +16,26 @@ const FALLBACK_MESSAGES = {
 
 // Mengembalikan isi respons. Kalau gagal, melempar Error:
 // err.message untuk ditampilkan, err.fields untuk pesan per isian.
-export async function api(path, { method = "GET", body } = {}) {
+// body bisa objek biasa (dikirim sebagai JSON) atau FormData. blob: true untuk mengambil file.
+export async function api(path, { method = "GET", body, blob = false } = {}) {
+  const isForm = body instanceof FormData;
   const headers = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body) headers["Content-Type"] = "application/json";
+  if (body && !isForm) headers["Content-Type"] = "application/json";
 
   let res;
   try {
     res = await fetch(BASE + path, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: body && !isForm ? JSON.stringify(body) : body,
     });
   } catch {
     throw new Error(`Tidak bisa terhubung ke backend (${BASE}). Pastikan backend sudah menyala.`);
   }
+
+  if (res.ok && blob) return res.blob();
 
   // Sebagian respons error dari backend tidak punya isi.
   const data = await res.json().catch(() => null);
@@ -55,4 +59,12 @@ export async function api(path, { method = "GET", body } = {}) {
 
 export function login(username, password) {
   return api("/api/auth/login", { method: "POST", body: { username, password } });
+}
+
+// Foto dikirim bersama data JSON dalam satu permintaan.
+export function sendWithPhoto(path, data, photo) {
+  const body = new FormData();
+  body.append("data", new Blob([JSON.stringify(data)], { type: "application/json" }));
+  body.append("photo", photo, "bukti.jpg");
+  return api(path, { method: "POST", body });
 }
