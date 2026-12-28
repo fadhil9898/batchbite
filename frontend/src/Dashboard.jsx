@@ -5,19 +5,13 @@ export default function Dashboard({ user, onLogout }) {
     const [check, setCheck] = useState("memeriksa token...");
      useEffect(() => {
     api("/api/auth/me")
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error("Token tidak valid");
-        }
-
-        return res.json();
-      })
       .then((data) => {
         setCheck("Token valid: " + data.username);
       })
       .catch(() => {
         setCheck("Gagal memverifikasi token");
       });
+      
   }, []);
 
   return (

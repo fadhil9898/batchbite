@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { setOnSessionExpired } from "./api";
 import Login from "./Login";
 import Dashboard from "./Dashboard";
 
@@ -23,6 +24,10 @@ export default function App() {
     localStorage.removeItem("user");
     setUser(null);
   }
+
+  useEffect(() => {
+  setOnSessionExpired(logout);
+}, []);
 
   return user ? (
     <Dashboard user={user} onLogout={logout} />

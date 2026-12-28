@@ -1,5 +1,5 @@
 package com.batchbite.backend.entity;
 
 public enum StockMovementType {
-    MASUK, KELUAR
+    MASUK, KELUAR, PENYESUAIAN
 }
