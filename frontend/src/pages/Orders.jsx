@@ -112,10 +112,7 @@ export default function Orders() {
         />
       )}
       {dialog === "period" && (
-        <PeriodFormDialog
-          onClose={() => setDialog(null)}
-          onSaved={(period) => saved(`Periode ${period.name} dibuka.`)}
-        />
+        <PeriodFormDialog onClose={() => setDialog(null)} onSaved={saved} />
       )}
     </>
   );

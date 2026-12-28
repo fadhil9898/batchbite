@@ -4,7 +4,15 @@ import { hasErrors } from "../lib/validation";
 
 // onSubmit menerima isi form. Kembalikan objek { namaField: pesan } kalau ada yang salah.
 // Galat dari API ditampilkan di field yang sesuai, atau di bawah form kalau tidak ada fieldnya.
-export default function FormDialog({ title, submitLabel = "Simpan", danger, onSubmit, onClose, children }) {
+export default function FormDialog({
+  title,
+  submitLabel = "Simpan",
+  cancelLabel = "Batal",
+  danger,
+  onSubmit,
+  onClose,
+  children,
+}) {
   const dialogRef = useRef(null);
   const formRef = useRef(null);
   const titleId = useId();
@@ -55,7 +63,7 @@ export default function FormDialog({ title, submitLabel = "Simpan", danger, onSu
         )}
         <div className="row end">
           <button type="button" className="button" onClick={cancel} disabled={saving}>
-            Batal
+            {cancelLabel}
           </button>
           <button className={`button ${danger ? "danger" : "primary"}`} disabled={saving}>
             {saving ? "Menyimpan..." : submitLabel}

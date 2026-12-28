@@ -446,6 +446,7 @@ dialog h2 {
   max-width: calc(100vw - 32px);
   font-size: 15px;
   box-shadow: 0 10px 30px #0006;
+  pointer-events: none;
 }
 
 /* Kerangka aplikasi */

@@ -1,5 +1,8 @@
 import { toIsoDate } from "./format";
 
+// API tidak menutup periode otomatis saat tanggalnya lewat.
+export const isLate = (period) => period.closeDate < toIsoDate(new Date());
+
 // Periode yang sedang berjalan hari ini, atau periode terbuka terbaru, atau periode terbaru.
 // Daftar dari API sudah urut terbaru dulu.
 export function currentPeriod(periods) {

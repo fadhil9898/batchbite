@@ -14,6 +14,7 @@ const MENU = [
   ],
   ["riwayat", "Riwayat penjualan", "M4 12a8 8 0 108-8 8 8 0 00-7 4M4 4v4h4M12 8v5l3 2"],
 ];
+const ADMIN_MENU = [["periode", "Periode PO", "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"]];
 const TAB_COUNT = 4;
 const ICON_MORE = "M4 7h16M4 12h16M4 17h16";
 const ICON_LOGOUT = "M10 4H4v16h6M15 8l4 4-4 4M19 12H9";
@@ -47,7 +48,7 @@ function MenuLink({ item: [id, label, icon], page }) {
 }
 
 export function Layout({ page, onLogout, children }) {
-  const { user } = useSession();
+  const { user, isAdmin } = useSession();
   const tabs = MENU.slice(0, TAB_COUNT);
   const inTabs = tabs.some(([id]) => id === page);
 
@@ -59,6 +60,8 @@ export function Layout({ page, onLogout, children }) {
         {MENU.map((item) => (
           <MenuLink key={item[0]} item={item} page={page} />
         ))}
+        {isAdmin && <p>Administrasi</p>}
+        {isAdmin && ADMIN_MENU.map((item) => <MenuLink key={item[0]} item={item} page={page} />)}
         <p>
           {user.username} ({roleLabel(user.role)})
         </p>
@@ -89,12 +92,15 @@ export function Layout({ page, onLogout, children }) {
 
 // Isi menu "Lainnya" di layar kecil.
 export function MoreMenu({ onLogout }) {
+  const { isAdmin } = useSession();
+  const items = [...MENU.slice(TAB_COUNT), ...(isAdmin ? ADMIN_MENU : [])];
+
   return (
     <>
       <h1>Lainnya</h1>
       <section className="card">
         <div>
-          {MENU.slice(TAB_COUNT).map(([id, label, icon]) => (
+          {items.map(([id, label, icon]) => (
             <a key={id} className="item" href={`#${id}`}>
               <Icon path={icon} />
               <span className="item-main">

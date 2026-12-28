@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { api } from "../api";
 import { useSession } from "../lib/contexts";
-import { formatDate, formatRupiah, toIsoDate } from "../lib/format";
-import { currentPeriod } from "../lib/periods";
+import { formatDate, formatRupiah } from "../lib/format";
+import { currentPeriod, isLate } from "../lib/periods";
 import { contactDigits, hasErrors, required } from "../lib/validation";
 import FormDialog from "./FormDialog";
 import { Field, SelectField } from "./ui";
@@ -11,7 +11,7 @@ const NEW_CUSTOMER = "baru";
 const MAX_QUANTITY = 100000;
 
 function periodLabel(period) {
-  const late = period.closeDate < toIsoDate(new Date()) ? ", sudah lewat tanggal" : "";
+  const late = isLate(period) ? ", sudah lewat tanggal" : "";
   return `${period.name} (sampai ${formatDate(period.closeDate)}${late})`;
 }
 

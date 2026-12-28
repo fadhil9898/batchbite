@@ -8,6 +8,7 @@ import Login from "./Login";
 import Customers from "./pages/Customers";
 import OrderDetail from "./pages/OrderDetail";
 import Orders from "./pages/Orders";
+import Periods from "./pages/Periods";
 import Production from "./pages/Production";
 import Products from "./pages/Products";
 import SalesHistory from "./pages/SalesHistory";
@@ -20,6 +21,7 @@ const PAGES = {
   produk: Products,
   pelanggan: Customers,
   riwayat: SalesHistory,
+  periode: Periods,
   lainnya: MoreMenu,
 };
 

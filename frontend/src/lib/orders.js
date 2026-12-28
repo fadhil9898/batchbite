@@ -11,6 +11,8 @@ export const ORDER_STATUS = {
   DIBATALKAN: { label: "Dibatalkan", tone: "red" },
 };
 
+export const PAYMENT_METHODS = { TUNAI: "Tunai", TRANSFER: "Transfer", QRIS: "QRIS" };
+
 export const toOptions = (labels) => Object.entries(labels).map(([value, { label }]) => [value, label]);
 
 export const isCancelled = (order) => order.status === "DIBATALKAN";

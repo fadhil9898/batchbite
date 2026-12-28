@@ -17,8 +17,8 @@ Dokumentasi endpoint ada di [API.md](API.md).
 > riwayat penjualan dengan filter, dan otorisasi per peran.
 >
 > Layar yang sudah ada di frontend: Masuk, Pesanan (daftar, input, dan rincian), Rekap produksi, Stok,
-> Produk, Pelanggan, dan Riwayat penjualan. Mencatat pembayaran, mengganti status pesanan, serta
-> mengubah dan menutup periode PO baru bisa lewat API.
+> Produk, Pelanggan, Riwayat penjualan, dan Periode PO (khusus Admin). Pembayaran dan status pesanan
+> diatur dari rincian pesanan. Mengubah isi pesanan baru bisa lewat API.
 
 ## Struktur repo
 
