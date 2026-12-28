@@ -20,8 +20,9 @@ Dokumentasi endpoint ada di [API.md](API.md).
 > Produk, Pelanggan, Riwayat penjualan, dan Periode PO (khusus Admin). Pembayaran, status, dan isi
 > pesanan yang masih Baru diatur dari rincian pesanan.
 >
-> Pelanggan memesan tanpa login di `http://localhost:5173/#pesan`: halaman awal, form pesanan, dan
-> kirim ulang bukti bayar. Admin menerima atau menolak buktinya dari rincian pesanan.
+> Pelanggan memesan tanpa login. `http://localhost:5173` langsung membuka form pesanan, dan `#pesan`
+> berisi halaman awal serta kirim ulang bukti bayar. Admin menerima atau menolak buktinya dari rincian
+> pesanan. Admin dan Staf masuk lewat `http://localhost:5173/#masuk`.
 
 ## Struktur repo
 
@@ -82,7 +83,7 @@ npm install
 npm run dev
 ```
 
-Buka `http://localhost:5173`, lalu login dengan akun `admin` atau `staff`.
+Buka `http://localhost:5173/#masuk`, lalu login dengan akun `admin` atau `staff`.
 
 Backend harus sedang berjalan. Alamat API bawaannya `http://localhost:8080`. Kalau backend ada di
 alamat lain, buat file `frontend/.env.local` berisi:
