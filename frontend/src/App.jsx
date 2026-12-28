@@ -1,37 +1,86 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setOnSessionExpired } from "./api";
+import { Layout, MoreMenu } from "./components/Layout";
+import { SessionContext } from "./lib/contexts";
+import { clearFilters } from "./lib/useFilters";
+import { useRoute } from "./lib/useRoute";
 import Login from "./Login";
-import Dashboard from "./Dashboard";
+import Customers from "./pages/Customers";
+import OrderDetail from "./pages/OrderDetail";
+import Orders from "./pages/Orders";
+import Production from "./pages/Production";
+import Products from "./pages/Products";
+import SalesHistory from "./pages/SalesHistory";
+import Stock from "./pages/Stock";
+
+const PAGES = {
+  pesanan: Orders,
+  produksi: Production,
+  stok: Stock,
+  produk: Products,
+  pelanggan: Customers,
+  riwayat: SalesHistory,
+  lainnya: MoreMenu,
+};
+
+function readStoredUser() {
+  const raw = localStorage.getItem("user");
+  const token = localStorage.getItem("token");
+  if (!raw || !token) return null;
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    return null;
+  }
+}
 
 export default function App() {
-  const [user, setUser] = useState(() => {
-    const raw = localStorage.getItem("user");
-    const token = localStorage.getItem("token");
+  const [user, setUser] = useState(readStoredUser);
+  const [loginNotice, setLoginNotice] = useState("");
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef(null);
+  const route = useRoute();
 
-    if (!raw || !token) return null;
+  const notify = useCallback((message) => {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 6000);
+  }, []);
 
-    try {
-      return JSON.parse(raw);
-    } catch {
-      localStorage.removeItem("user");
-      localStorage.removeItem("token");
-      return null;
-    }
-  });
-
-  function logout() {
+  const logout = useCallback((notice = "") => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    clearFilters();
+    setToast("");
+    setLoginNotice(notice);
     setUser(null);
-  }
+  }, []);
 
   useEffect(() => {
-  setOnSessionExpired(logout);
-}, []);
+    setOnSessionExpired(logout);
+  }, [logout]);
 
-  return user ? (
-    <Dashboard user={user} onLogout={logout} />
-  ) : (
-    <Login onLogin={setUser} />
+  const session = useMemo(() => ({ user, isAdmin: user?.role === "ADMIN", notify }), [user, notify]);
+
+  if (!user) return <Login notice={loginNotice} onLogin={setUser} />;
+
+  const page = Object.hasOwn(PAGES, route.page) ? route.page : "pesanan";
+  const Page = PAGES[page];
+  const handleLogout = () => logout();
+
+  return (
+    <SessionContext value={session}>
+      <Layout page={page} onLogout={handleLogout}>
+        {page === "pesanan" && route.id ? (
+          <OrderDetail key={route.id} id={route.id} />
+        ) : (
+          <Page key={page} onLogout={handleLogout} />
+        )}
+      </Layout>
+      <div role="status">{toast && <div className="toast">{toast}</div>}</div>
+    </SessionContext>
   );
 }
