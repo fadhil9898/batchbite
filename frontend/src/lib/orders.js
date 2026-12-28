@@ -4,6 +4,29 @@ export const PAYMENT_STATUS = {
   LUNAS: { label: "Lunas", tone: "ok" },
 };
 
+// Label bayar yang ditampilkan ke Admin dan Staf: status dari API ditambah keadaan bukti dari pelanggan.
+export const PAYMENT_LABELS = {
+  MENUNGGU_VERIFIKASI: { label: "Menunggu verifikasi", tone: "amber" },
+  BUKTI_DITOLAK: { label: "Bukti ditolak", tone: "red" },
+  ...PAYMENT_STATUS,
+};
+
+export const pendingProof = (order) => order.proofs.find((proof) => proof.status === "MENUNGGU");
+
+// Bukti terakhir ditolak dan belum ada pembayaran lain sesudahnya.
+export function rejectedProof(order) {
+  const last = order.proofs.at(-1);
+  if (last?.status !== "DITOLAK") return undefined;
+  return order.payments.some((p) => p.active && p.paidAt > last.reviewedAt) ? undefined : last;
+}
+
+export function paymentState(order) {
+  if (order.paymentStatus === "LUNAS") return "LUNAS";
+  if (pendingProof(order)) return "MENUNGGU_VERIFIKASI";
+  if (rejectedProof(order)) return "BUKTI_DITOLAK";
+  return order.paymentStatus;
+}
+
 export const ORDER_STATUS = {
   BARU: { label: "Baru", tone: "" },
   DIPRODUKSI: { label: "Diproduksi", tone: "amber" },

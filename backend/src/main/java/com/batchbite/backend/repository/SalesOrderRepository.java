@@ -14,4 +14,10 @@ public interface SalesOrderRepository extends JpaRepository<SalesOrder, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from SalesOrder o where o.id = :id")
     Optional<SalesOrder> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from SalesOrder o where o.repaymentCode = :code")
+    Optional<SalesOrder> findByRepaymentCodeForUpdate(@Param("code") String code);
+
+    Optional<SalesOrder> findByRepaymentCode(String code);
 }

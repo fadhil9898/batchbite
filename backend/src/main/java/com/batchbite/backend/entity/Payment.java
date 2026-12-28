@@ -44,6 +44,11 @@ public class Payment {
         this.note = note;
     }
 
+    public Payment(SalesOrder order, BigDecimal amount, PaymentMethod method, String note, LocalDateTime paidAt) {
+        this(order, amount, method, note);
+        this.paidAt = paidAt;
+    }
+
     public void cancel(String reason) {
         this.active = false;
         this.voidedAt = LocalDateTime.now();

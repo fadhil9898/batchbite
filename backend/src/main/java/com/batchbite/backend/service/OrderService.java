@@ -105,6 +105,9 @@ public class OrderService {
         if (next == OrderStatus.DIBATALKAN && order.getPaidAmount().signum() > 0) {
             throw new BusinessException("Pesanan sudah ada pembayaran. Batalkan pembayarannya dulu sebelum membatalkan pesanan");
         }
+        if (next == OrderStatus.DIBATALKAN && order.hasPendingProof()) {
+            throw new BusinessException("Ada bukti bayar yang menunggu diperiksa. Terima atau tolak bukti itu dulu");
+        }
         order.setStatus(next);
         order.setUpdatedAt(LocalDateTime.now());
         return OrderResponse.from(order);

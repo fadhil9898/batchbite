@@ -5,13 +5,13 @@ import PeriodFormDialog from "../components/PeriodFormDialog";
 import { Card, Empty, Field, Loadable, PageHeader, SelectField } from "../components/ui";
 import { useSession } from "../lib/contexts";
 import { orderNumber } from "../lib/format";
-import { isCancelled, ORDER_STATUS, PAYMENT_STATUS, toOptions } from "../lib/orders";
+import { isCancelled, ORDER_STATUS, PAYMENT_LABELS, paymentState, toOptions } from "../lib/orders";
 import { useApi } from "../lib/useApi";
 import { useFilters } from "../lib/useFilters";
 
 function matches(order, filters) {
   // Status bayar tidak berlaku lagi untuk pesanan batal.
-  if (filters.payment && (isCancelled(order) || order.paymentStatus !== filters.payment)) return false;
+  if (filters.payment && (isCancelled(order) || paymentState(order) !== filters.payment)) return false;
   if (filters.status && order.status !== filters.status) return false;
   return (order.customerName + orderNumber(order.id)).toLowerCase().includes(filters.search.trim().toLowerCase());
 }
@@ -77,7 +77,7 @@ export default function Orders() {
                   <SelectField
                     label="Status bayar"
                     name="payment"
-                    options={[["", "Semua status bayar"], ...toOptions(PAYMENT_STATUS)]}
+                    options={[["", "Semua status bayar"], ...toOptions(PAYMENT_LABELS)]}
                     value={filters.payment}
                     onChange={(e) => setFilters({ payment: e.target.value })}
                   />

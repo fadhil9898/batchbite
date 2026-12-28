@@ -1,11 +1,22 @@
 import { useState } from "react";
+import { api } from "../api";
 import EditOrder from "../components/EditOrder";
 import OrderStatusDialog from "../components/OrderStatusDialog";
 import { CancelPaymentDialog, PaymentDialog } from "../components/PaymentDialogs";
+import { AcceptProofDialog, RejectProofDialog, ViewProofDialog } from "../components/ProofDialogs";
 import { Card, Empty, Loadable, PageHeader, Stat, Tag } from "../components/ui";
 import { useSession } from "../lib/contexts";
 import { formatDate, formatNumber, formatRupiah, orderNumber } from "../lib/format";
-import { isCancelled, ORDER_STATUS, outstanding, PAYMENT_METHODS, PAYMENT_STATUS } from "../lib/orders";
+import {
+  isCancelled,
+  ORDER_STATUS,
+  outstanding,
+  PAYMENT_LABELS,
+  PAYMENT_METHODS,
+  paymentState,
+  pendingProof,
+  rejectedProof,
+} from "../lib/orders";
 import { useApi } from "../lib/useApi";
 
 const NEXT_STATUS = {
@@ -35,15 +46,94 @@ function Payment({ payment, onCancel }) {
   );
 }
 
-function OrderActions({ order, onOpen }) {
+const PROOF_STATUS = {
+  MENUNGGU: { label: "Menunggu", tone: "amber" },
+  DITERIMA: { label: "Diterima", tone: "ok" },
+  DITOLAK: { label: "Ditolak", tone: "red" },
+};
+
+function Proof({ proof, onView }) {
+  const status = PROOF_STATUS[proof.status];
+  const reviewer = proof.reviewedBy && `diperiksa ${proof.reviewedBy}`;
+  return (
+    <div className="item with-actions">
+      <span className="item-main">
+        <b>{formatRupiah(proof.amount)}</b>
+        <small>{[formatDate(proof.createdAt), proof.rejectReason, reviewer].filter(Boolean).join(" · ")}</small>
+      </span>
+      <Tag tone={status.tone}>{status.label}</Tag>
+      <button type="button" className="button small" onClick={onView}>
+        Lihat bukti
+      </button>
+    </div>
+  );
+}
+
+function repaymentMessage(order) {
+  const reason = rejectedProof(order)?.rejectReason;
+  const opening = reason
+    ? `pembayaran pesanan ${orderNumber(order.id)} perlu dikirim ulang karena: ${reason.toLowerCase()}`
+    : `pesanan ${orderNumber(order.id)} masih punya sisa tagihan`;
+  return (
+    `Halo ${order.customerName}, ${opening}. Sisa tagihan ${formatRupiah(order.remainingAmount)}. ` +
+    `Buka halaman pemesanan, pilih "Kirim bukti baru", lalu masukkan kode ${order.repaymentCode} ` +
+    "dan nomor kontak Anda. Terima kasih."
+  );
+}
+
+function RepaymentCode({ order }) {
+  const { notify } = useSession();
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(repaymentMessage(order));
+      notify("Pesan disalin.");
+    } catch {
+      notify("Salin gagal. Salin kodenya secara manual.");
+    }
+  }
+
+  return (
+    <Card title="Menunggu pembayaran pelanggan">
+      <p>
+        Berikan kode ini ke {order.customerName}. Pelanggan membuka halaman pemesanan, memilih <b>Kirim bukti baru</b>,
+        lalu memasukkan kode dan nomor kontaknya.
+      </p>
+      <p className="code">{order.repaymentCode}</p>
+      <div className="row">
+        <button type="button" className="button primary" onClick={copy}>
+          Salin pesan untuk pelanggan
+        </button>
+        <a className="button" href="#bayar-ulang">
+          Lihat halaman pelanggan
+        </a>
+      </div>
+    </Card>
+  );
+}
+
+function OrderActions({ order, onOpen, onRequestPayment }) {
+  const { isAdmin } = useSession();
+  const pending = pendingProof(order);
+  const canPay = outstanding(order) > 0 && !pending;
   const next = NEXT_STATUS[order.status];
   const hasPayment = order.paidAmount > 0;
   return (
     <>
       <div className="row">
-        {outstanding(order) > 0 && (
+        {pending && isAdmin && (
+          <button type="button" className="button primary" onClick={() => onOpen({ type: "accept", proof: pending })}>
+            Periksa bukti
+          </button>
+        )}
+        {canPay && (
           <button type="button" className="button primary" onClick={() => onOpen({ type: "pay" })}>
             Catat pembayaran
+          </button>
+        )}
+        {canPay && !order.repaymentCode && (
+          <button type="button" className="button" onClick={onRequestPayment}>
+            {rejectedProof(order) ? "Minta bayar ulang" : "Minta pembayaran"}
           </button>
         )}
         {next && (
@@ -59,7 +149,7 @@ function OrderActions({ order, onOpen }) {
         <a className="button" href="#pesanan">
           Semua pesanan
         </a>
-        {next && !hasPayment && (
+        {next && !hasPayment && !pending && (
           <button
             type="button"
             className="button danger"
@@ -69,6 +159,7 @@ function OrderActions({ order, onOpen }) {
           </button>
         )}
       </div>
+      {pending && !isAdmin && <small>Bukti bayar dari pelanggan menunggu diperiksa Admin.</small>}
       {next && hasPayment && (
         <small>Pesanan yang sudah dibayar baru bisa dibatalkan setelah Admin membatalkan pembayarannya.</small>
       )}
@@ -89,12 +180,21 @@ export default function OrderDetail({ id }) {
     request.reload();
   }
 
+  async function requestPayment() {
+    try {
+      await api(`/api/orders/${current.id}/repayment-code`, { method: "POST" });
+      saved("Kode pembayaran dibuat.");
+    } catch (error) {
+      notify(error.message);
+    }
+  }
+
   return (
     <>
       <Loadable request={request}>
         {([order]) => {
           const status = ORDER_STATUS[order.status];
-          const payment = PAYMENT_STATUS[order.paymentStatus];
+          const payment = PAYMENT_LABELS[paymentState(order)];
           return (
             <>
               <PageHeader
@@ -109,7 +209,7 @@ export default function OrderDetail({ id }) {
                 <Stat label="Sudah dibayar" value={formatRupiah(order.paidAmount)} />
                 <Stat label="Sisa tagihan" value={formatRupiah(outstanding(order))} />
               </div>
-              <OrderActions order={order} onOpen={setDialog} />
+              <OrderActions order={order} onOpen={setDialog} onRequestPayment={requestPayment} />
               {dialog?.type === "edit" && (
                 <EditOrder
                   order={order}
@@ -120,6 +220,7 @@ export default function OrderDetail({ id }) {
               {isCancelled(order) && (
                 <div className="notice red">Pesanan dibatalkan. Tidak dihitung dalam produksi dan piutang.</div>
               )}
+              {order.repaymentCode && outstanding(order) > 0 && !pendingProof(order) && <RepaymentCode order={order} />}
               {order.note && <div className="notice">Catatan: {order.note}</div>}
               <Card title="Rincian produk">
                 <div>
@@ -136,6 +237,15 @@ export default function OrderDetail({ id }) {
                   ))}
                 </div>
               </Card>
+              {order.proofs.length > 0 && (
+                <Card title="Bukti dari pelanggan">
+                  <div>
+                    {order.proofs.map((proof) => (
+                      <Proof key={proof.id} proof={proof} onView={() => setDialog({ type: "view", proof })} />
+                    ))}
+                  </div>
+                </Card>
+              )}
               <Card title="Pembayaran">
                 <div>
                   {order.payments.map((p) => (
@@ -160,6 +270,24 @@ export default function OrderDetail({ id }) {
         </div>
       )}
       {dialog?.type === "pay" && <PaymentDialog order={current} onClose={close} onSaved={saved} />}
+      {dialog?.type === "view" && <ViewProofDialog order={current} proof={dialog.proof} onClose={close} />}
+      {dialog?.type === "accept" && (
+        <AcceptProofDialog
+          order={current}
+          proof={dialog.proof}
+          onReject={() => setDialog({ type: "reject", proof: dialog.proof })}
+          onClose={close}
+          onSaved={saved}
+        />
+      )}
+      {dialog?.type === "reject" && (
+        <RejectProofDialog
+          order={current}
+          proof={dialog.proof}
+          onClose={() => setDialog({ type: "accept", proof: dialog.proof })}
+          onSaved={saved}
+        />
+      )}
       {dialog?.type === "cancel-payment" && (
         <CancelPaymentDialog order={current} payment={dialog.payment} onClose={close} onSaved={saved} />
       )}

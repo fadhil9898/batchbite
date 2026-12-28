@@ -4,12 +4,12 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 - **Base URL:** `http://localhost:8080`
 - **Format:** JSON (`Content-Type: application/json`)
-- **Terakhir diperbarui:** sampai T12 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi, otorisasi per peran, filter riwayat penjualan)
+- **Terakhir diperbarui:** sampai T12 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi, otorisasi per peran, filter riwayat penjualan), ditambah pemesanan pelanggan dan bukti bayar
 
 ## Aturan umum
 
 ### Autentikasi
-Semua endpoint **kecuali** `/api/ping` dan `/api/auth/login` memerlukan token.
+Semua endpoint **kecuali** `/api/ping`, `/api/auth/login`, dan `/api/public/**` memerlukan token.
 Kirim di header:
 
 ```
@@ -401,7 +401,19 @@ Respons (satu pesanan):
       "voidedAt": null,
       "voidReason": null
     }
-  ]
+  ],
+  "proofs": [
+    {
+      "id": 1,
+      "amount": 3000,
+      "status": "DITERIMA",
+      "rejectReason": null,
+      "createdAt": "2026-12-21T09:10:00",
+      "reviewedAt": "2026-12-21T10:00:00",
+      "reviewedBy": "admin"
+    }
+  ],
+  "repaymentCode": null
 }
 ```
 
@@ -415,6 +427,8 @@ Field pembayaran di respons (semua **hanya baca**, dihitung server):
 | `remainingAmount` | `totalAmount` dikurangi `paidAmount`. Ini sisa tagihan (piutang) |
 | `paymentStatus` | `BELUM_BAYAR`, `SEBAGIAN`, atau `LUNAS` |
 | `payments` | Riwayat pembayaran, urut dari yang pertama, termasuk yang dibatalkan |
+| `proofs` | Bukti bayar dari pelanggan, urut dari yang pertama. `status`: `MENUNGGU`, `DITERIMA`, `DITOLAK`. Belum dihitung sebagai pembayaran sampai diterima |
+| `repaymentCode` | Kode untuk mengirim bukti baru, atau `null` |
 
 ### `GET /api/orders`
 Daftar pesanan sekaligus riwayat penjualan. Semua filter **opsional** dan bisa digabung.
@@ -459,6 +473,7 @@ Respons 200: pesanan setelah diubah. 400 jika perpindahan status tidak diizinkan
   - `BARU` atau `DIPRODUKSI` ke `DIBATALKAN`
   - `SELESAI` dan `DIBATALKAN` adalah status akhir
 - Pesanan yang masih punya pembayaran berlaku **tidak bisa** dibatalkan (400). Batalkan pembayarannya dulu.
+- Pesanan yang punya bukti bayar `MENUNGGU` juga tidak bisa dibatalkan (400). Periksa buktinya dulu.
 
 ---
 
@@ -488,6 +503,7 @@ Ditolak 400 jika:
 - nominal melebihi `remainingAmount`
 - pesanan sudah lunas
 - pesanan berstatus `DIBATALKAN`
+- masih ada bukti bayar pelanggan yang `MENUNGGU`, supaya uang yang sama tidak tercatat dua kali
 
 Pembayaran boleh dicatat saat pesanan `BARU`, `DIPRODUKSI`, atau `SELESAI`.
 Pesanan `SELESAI` yang masih punya sisa tagihan adalah piutang dan masih bisa dilunasi.
@@ -513,6 +529,89 @@ Respons 200: pesanan setelah pembayaran dibatalkan. 404 jika pesanan atau pembay
 
 Jenis dihitung ulang dari urutan pembayaran yang masih berlaku, jadi bisa berubah setelah
 ada pembayaran yang dibatalkan.
+
+---
+
+## Bukti bayar (`/api/orders/{orderId}/payment-proofs`)
+
+Bukti dikirim pelanggan lewat halaman publik. Daftarnya ada di field `proofs` pada pesanan.
+
+### `GET /api/orders/{orderId}/payment-proofs/{proofId}/photo`
+Semua yang login. Respons 200: isi foto (`image/jpeg`, `image/png`, atau `image/webp`). Karena butuh header
+`Authorization`, foto tidak bisa langsung dipasang di `<img src>`. 404 jika bukti tidak ada.
+
+### `PUT /api/orders/{orderId}/payment-proofs/{proofId}/accept`
+**Hanya `ADMIN`.** Request: `{ "amount": 15000 }`, yaitu uang yang benar-benar masuk, tidak boleh melebihi sisa tagihan.
+Mencatat pembayaran `QRIS` dengan `paidAt` = waktu bukti dikirim, dan menghapus `repaymentCode`.
+Respons 200: pesanan lengkap. 400 jika bukti sudah diperiksa.
+
+### `PUT /api/orders/{orderId}/payment-proofs/{proofId}/reject`
+**Hanya `ADMIN`.** Request:
+```json
+{ "reason": "Bukti tidak terbaca", "cancelOrder": false }
+```
+`reason` wajib, maksimal 255 karakter. `cancelOrder` opsional: `true` membatalkan pesanan (hanya jika belum ada
+pembayaran dan pesanan belum `SELESAI`), selain itu `repaymentCode` dibuat. Respons 200: pesanan lengkap.
+
+### `POST /api/orders/{orderId}/repayment-code`
+Semua yang login, tanpa body. Membuat `repaymentCode` untuk pesanan yang masih punya sisa tagihan, misalnya untuk
+melunasi uang muka. Kode yang sudah ada dipakai lagi. Respons 200: pesanan lengkap.
+400 jika pesanan batal, lunas, atau punya bukti `MENUNGGU`.
+
+---
+
+## Halaman pelanggan (`/api/public`)
+
+Tanpa token.
+
+### `GET /api/public/order-form`
+```json
+{
+  "open": true,
+  "period": { "id": 1, "name": "PO-241", "openDate": "2026-12-28", "closeDate": "2026-12-31" },
+  "products": [{ "id": 1, "name": "Cireng Original", "price": 10000, "unit": "porsi" }]
+}
+```
+`open` bernilai `true` jika ada periode `OPEN` yang sedang berjalan hari ini. Berbeda dari input pesanan oleh Admin,
+halaman ini **tertutup otomatis** di luar `openDate` sampai `closeDate`. Jika `false`, `products` kosong dan `period`
+berisi periode berikutnya yang sudah dijadwalkan, atau `null`.
+
+### `POST /api/public/orders`
+`multipart/form-data` dengan dua bagian: `photo` (JPG, PNG, atau WebP, maksimal 5 MB) dan `data`
+(`Content-Type: application/json`):
+```json
+{
+  "periodId": 1,
+  "name": "Bima Satria",
+  "contact": "0855-5555-0104",
+  "downPayment": true,
+  "items": [{ "productId": 1, "quantity": 2 }]
+}
+```
+- `downPayment` wajib. `true` = uang muka 50% (dibulatkan ke atas ke rupiah penuh), `false` = lunas.
+- Pelanggan dicari dari nomor kontak (`0812`, `+62 812` dianggap sama), dan dibuat kalau belum ada. Nama pelanggan
+  lama tidak diubah. Kalau nama yang diisi berbeda, `note` pesanan berisi "Dipesan atas nama ...".
+
+Respons 200: `{ "orderId": 12, "totalAmount": 20000, "proofAmount": 10000 }`.
+400 jika periode tidak sedang dibuka, pelanggan nonaktif, atau data dan foto tidak valid.
+
+### `POST /api/public/repayments/lookup`
+Request: `{ "code": "BU-0012-724M94", "contact": "0855-5555-0104" }`. Respons 200:
+```json
+{
+  "orderId": 12,
+  "customerName": "Bima Satria",
+  "items": [{ "productName": "Cireng Original", "quantity": 2 }],
+  "totalAmount": 20000,
+  "remainingAmount": 20000,
+  "rejectReason": "Bukti tidak terbaca"
+}
+```
+400 jika kode dan kontak tidak cocok, pesanan batal atau lunas, atau bukti baru sedang diperiksa.
+
+### `POST /api/public/repayments/proof`
+`multipart/form-data`: `photo`, dan `data` yang isinya sama dengan `lookup`. Nominal bukti = sisa tagihan.
+Respons 200 tanpa isi.
 
 ---
 
@@ -576,6 +675,8 @@ Peran dibaca dari token saat login (`role`: `ADMIN` atau `STAFF`).
 | `POST` dan `PUT` pelanggan | ya | **tidak** (403) |
 | `POST` dan `PUT` periode PO | ya | **tidak** (403) |
 | Batalkan pembayaran | ya | **tidak** (403) |
+| Lihat foto bukti, buat kode bayar ulang | ya | ya |
+| Terima atau tolak bukti bayar | ya | **tidak** (403) |
 
 Catatan:
 - `STAFF` tidak bisa menambah pelanggan baru. Saat menginput pesanan, `STAFF` hanya bisa memilih pelanggan yang sudah ada.

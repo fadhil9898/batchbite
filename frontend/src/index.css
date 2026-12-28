@@ -600,6 +600,186 @@ main {
   font-size: 26px;
 }
 
+/* Foto bukti dan kode bayar ulang */
+.photo {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+}
+
+.photo.zoomed {
+  cursor: zoom-out;
+}
+
+.photo.zoomed img {
+  max-height: none;
+}
+
+.code {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Halaman pelanggan */
+.customer {
+  max-width: 660px;
+  padding: 20px 16px 60px;
+  gap: 14px;
+}
+
+.customer-header {
+  background: linear-gradient(115deg, var(--deep) 40%, #4d7a1c);
+  color: #fff;
+  border-radius: 18px;
+  padding: 24px;
+  display: grid;
+  gap: 6px;
+}
+
+.customer-header p {
+  color: #eef3d2;
+}
+
+.customer-header img {
+  width: 120px;
+}
+
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  margin: -8px 0 6px -4px;
+  border: 0;
+  border-radius: 11px;
+  background: #ffffff1f;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.back:hover {
+  background: #ffffff33;
+}
+
+.preview-bar {
+  background: var(--amber-bg);
+  color: var(--amber);
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.centered {
+  text-align: center;
+}
+
+p a {
+  color: var(--main);
+  font-weight: 700;
+}
+
+.product {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--cheese);
+  color: var(--on-cheese);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stepper input {
+  width: 58px;
+  padding: 10px 4px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.qris {
+  background: #fff;
+  color: #2a1c0c;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.qris img {
+  width: min(100%, 280px);
+  height: auto;
+}
+
+.qris b {
+  font-size: 24px;
+}
+
+.qris small {
+  color: #6d5a38;
+}
+
+.button.cheese {
+  background: var(--cheese);
+  color: var(--on-cheese);
+}
+
+.upload {
+  position: relative;
+  cursor: pointer;
+}
+
+.upload input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+}
+
+.upload:focus-within {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+
 @media (max-width: 860px) {
   .app {
     display: block;

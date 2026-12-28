@@ -72,6 +72,9 @@ export default function Login({ notice, onLogin }) {
             {loading ? "Memproses..." : "Masuk"}
           </button>
         </form>
+        <p className="muted">
+          Mau pesan cireng? <a href="#pesan">Buka halaman pelanggan</a>
+        </p>
       </div>
     </div>
   );
