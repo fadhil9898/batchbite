@@ -15,6 +15,10 @@ Dokumentasi endpoint ada di [API.md](API.md).
 > Status: dalam pengembangan. Fitur yang sudah ada di backend: login, produk, bahan baku, pelanggan,
 > periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi,
 > riwayat penjualan dengan filter, dan otorisasi per peran.
+>
+> Layar yang sudah ada di frontend: Masuk, Pesanan (daftar, input, dan rincian), Rekap produksi, Stok,
+> Produk, Pelanggan, Riwayat penjualan, dan Periode PO (khusus Admin). Pembayaran, status, dan isi
+> pesanan yang masih Baru diatur dari rincian pesanan.
 
 ## Struktur repo
 
