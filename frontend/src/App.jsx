@@ -67,6 +67,8 @@ export default function App() {
     setToast("");
     setLoginNotice(notice);
     setUser(null);
+    // Alamat kosong membuka form pesanan, jadi arahkan ke layar Masuk.
+    if (!window.location.hash) window.location.hash = "masuk";
   }, []);
 
   useEffect(() => {
@@ -75,9 +77,11 @@ export default function App() {
 
   const session = useMemo(() => ({ user, isAdmin: user?.role === "ADMIN", notify }), [user, notify]);
 
-  if (Object.hasOwn(PUBLIC_PAGES, route.hash)) {
-    const PublicPage = PUBLIC_PAGES[route.hash];
-    return <PublicPage key={route.hash} preview={Boolean(user)} />;
+  // Tampilan awal: form pesanan, atau Pesanan kalau Admin atau Staf sudah login.
+  const publicPage = route.hash || (user ? "" : "form");
+  if (Object.hasOwn(PUBLIC_PAGES, publicPage)) {
+    const PublicPage = PUBLIC_PAGES[publicPage];
+    return <PublicPage key={publicPage} preview={Boolean(user)} />;
   }
 
   if (!user) return <Login notice={loginNotice} onLogin={setUser} />;
