@@ -25,17 +25,18 @@ public class SecurityConfig {
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
     @Bean
     SecurityFilterChain chain(HttpSecurity http, JwtService jwtService) throws Exception {
         http.csrf(c -> c.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s ->
-                    s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .exceptionHandling(e -> e
-                    .authenticationEntryPoint((request, response, authException) -> {
-                        response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                    })
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                        })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());
                             response.setContentType("application/json;charset=UTF-8");
@@ -43,26 +44,31 @@ public class SecurityConfig {
                                     "{\"message\":\"Anda tidak punya izin untuk aksi ini\"}");
                         })
                 )
-
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/ping","/api/auth/login").permitAll()
+                        .requestMatchers("/api/ping", "/api/auth/login").permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        //endpoint khusus pengujian peran
+                        // endpoint khusus pengujian peran
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
 
-                        //master data : hanya ADMIN yang boleh menambah dan mengubah
-                        .requestMatchers(HttpMethod.POST, "/api/ingredients/*/stock-adjustments")
-                        .hasRole("ADMIN")
-                                .requestMatchers(HttpMethod.PUT,
-                                        "/api/products/*", "/api/ingredients/*",
-                                        "/api/customers/*", "/api/po-periods/*").hasRole("ADMIN")
+                        // master data: hanya ADMIN yang boleh menambah dan mengubah
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/products", "/api/ingredients",
+                                "/api/customers", "/api/po-periods").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/products/*", "/api/ingredients/*",
+                                "/api/customers/*", "/api/po-periods/*").hasRole("ADMIN")
 
-                        //pembatalan pembayaran: hanya admin
+                        // pembatalan pembayaran: hanya ADMIN
                         .requestMatchers(HttpMethod.PUT,
                                 "/api/orders/*/payments/*/cancel").hasRole("ADMIN")
-                        //sisanya (semua GET, pesanan, pembayaran, mutasi stok): semua yang login
+
+                        // Pilihan B (penyesuaian stok khusus ADMIN): hapus tanda // di dua baris ini
+                        // .requestMatchers(HttpMethod.POST,
+                        //         "/api/ingredients/*/stock-adjustments").hasRole("ADMIN")
+
+                        // sisanya (semua GET, pesanan, pembayaran, mutasi dan penyesuaian stok): semua yang login
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
@@ -80,13 +86,13 @@ public class SecurityConfig {
         cfg.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );
-       cfg.setAllowedHeaders(List.of("*"));
+        cfg.setAllowedHeaders(List.of("*"));
 
-       UrlBasedCorsConfigurationSource src =
-               new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource src =
+                new UrlBasedCorsConfigurationSource();
 
-       src.registerCorsConfiguration("/**", cfg);
+        src.registerCorsConfiguration("/**", cfg);
 
-       return src;
+        return src;
     }
 }
