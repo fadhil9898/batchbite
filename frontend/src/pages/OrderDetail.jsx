@@ -1,4 +1,5 @@
 import { useState } from "react";
+import EditOrder from "../components/EditOrder";
 import OrderStatusDialog from "../components/OrderStatusDialog";
 import { CancelPaymentDialog, PaymentDialog } from "../components/PaymentDialogs";
 import { Card, Empty, Loadable, PageHeader, Stat, Tag } from "../components/ui";
@@ -48,6 +49,11 @@ function OrderActions({ order, onOpen }) {
         {next && (
           <button type="button" className="button" onClick={() => onOpen({ type: "status", status: next.status })}>
             {next.label}
+          </button>
+        )}
+        {order.status === "BARU" && (
+          <button type="button" className="button" onClick={() => onOpen({ type: "edit" })}>
+            Ubah pesanan
           </button>
         )}
         <a className="button" href="#pesanan">
@@ -104,6 +110,13 @@ export default function OrderDetail({ id }) {
                 <Stat label="Sisa tagihan" value={formatRupiah(outstanding(order))} />
               </div>
               <OrderActions order={order} onOpen={setDialog} />
+              {dialog?.type === "edit" && (
+                <EditOrder
+                  order={order}
+                  onClose={close}
+                  onSaved={() => saved(`Perubahan pesanan ${orderNumber(order.id)} tersimpan.`)}
+                />
+              )}
               {isCancelled(order) && (
                 <div className="notice red">Pesanan dibatalkan. Tidak dihitung dalam produksi dan piutang.</div>
               )}

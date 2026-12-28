@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { useSession } from "../lib/contexts";
-import { formatDate, formatRupiah } from "../lib/format";
+import { formatDate, formatRupiah, orderNumber } from "../lib/format";
 import { currentPeriod, isLate } from "../lib/periods";
 import { contactDigits, hasErrors, required } from "../lib/validation";
 import FormDialog from "./FormDialog";
@@ -15,16 +15,42 @@ function periodLabel(period) {
   return `${period.name} (sampai ${formatDate(period.closeDate)}${late})`;
 }
 
+// Pesanan lama boleh tetap memakai produk nonaktif yang sudah ada di dalamnya, dengan harga saat dipesan.
+function productRows(products, order) {
+  const items = order?.items ?? [];
+  const ordered = items.map((item) => ({
+    id: item.productId,
+    name: item.productName,
+    unit: item.unit,
+    price: item.unitPrice,
+    quantity: item.quantity,
+  }));
+  const others = products
+    .filter((product) => !items.some((item) => item.productId === product.id))
+    .map((product) => ({ ...product, quantity: 0 }));
+  return [...ordered, ...others];
+}
+
+function periodOptions(periods, order) {
+  const options = periods.map((p) => [p.id, periodLabel(p)]);
+  if (order && !periods.some((p) => p.id === order.periodId)) {
+    options.unshift([order.periodId, `${order.periodName} (sudah ditutup)`]);
+  }
+  return options;
+}
+
 // periods: hanya yang terbuka. customers: termasuk yang nonaktif, untuk mengecek kontak ganda.
-export default function OrderFormDialog({ periods, products, customers, onClose, onSaved }) {
+// order: diisi saat mengubah pesanan, kosong saat membuat pesanan baru.
+export default function OrderFormDialog({ order, periods, products, customers, onClose, onSaved }) {
   const { isAdmin } = useSession();
   const [knownCustomers, setKnownCustomers] = useState(customers);
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(String(order?.customerId ?? ""));
+  const rows = productRows(products, order);
   const isNew = customerId === NEW_CUSTOMER;
 
   function readItems(values, errors) {
     const items = [];
-    for (const product of products) {
+    for (const product of rows) {
       const name = `quantity-${product.id}`;
       const quantity = Number(values[name]);
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY) {
@@ -67,17 +93,27 @@ export default function OrderFormDialog({ periods, products, customers, onClose,
       note: values.note.trim() || null,
       items,
     };
-    onSaved(await api("/api/orders", { method: "POST", body }));
+    const saved = order
+      ? await api(`/api/orders/${order.id}`, { method: "PUT", body })
+      : await api("/api/orders", { method: "POST", body });
+    onSaved(saved);
   }
 
   const customerOptions = [
     ["", "Pilih pelanggan"],
     ...(isAdmin ? [[NEW_CUSTOMER, "+ Pelanggan baru"]] : []),
-    ...knownCustomers.filter((c) => c.active).map((c) => [String(c.id), `${c.name} · ${c.contact}`]),
+    ...knownCustomers
+      .filter((c) => c.active || c.id === order?.customerId)
+      .map((c) => [String(c.id), `${c.name} · ${c.contact}${c.active ? "" : " (nonaktif)"}`]),
   ];
 
   return (
-    <FormDialog title="Input pesanan" submitLabel="Simpan pesanan" onSubmit={submit} onClose={onClose}>
+    <FormDialog
+      title={order ? `Ubah pesanan ${orderNumber(order.id)}` : "Input pesanan"}
+      submitLabel="Simpan pesanan"
+      onSubmit={submit}
+      onClose={onClose}
+    >
       <SelectField
         label="Pelanggan"
         name="customerId"
@@ -95,10 +131,15 @@ export default function OrderFormDialog({ periods, products, customers, onClose,
       <SelectField
         label="Periode PO"
         name="periodId"
-        options={periods.map((p) => [p.id, periodLabel(p)])}
-        defaultValue={currentPeriod(periods).id}
+        options={periodOptions(periods, order)}
+        defaultValue={order?.periodId ?? currentPeriod(periods).id}
       />
-      {products.map((product) => (
+      {order && (
+        <small>
+          Produk yang sudah ada di pesanan tetap memakai harga saat dipesan. Isi 0 untuk mengeluarkan produk.
+        </small>
+      )}
+      {rows.map((product) => (
         <Field
           key={product.id}
           label={`${product.name} (${formatRupiah(product.price)} per ${product.unit})`}
@@ -106,10 +147,10 @@ export default function OrderFormDialog({ periods, products, customers, onClose,
           type="number"
           step="1"
           inputMode="numeric"
-          defaultValue="0"
+          defaultValue={product.quantity}
         />
       ))}
-      <Field label="Catatan (opsional)" name="note" maxLength={255} />
+      <Field label="Catatan (opsional)" name="note" maxLength={255} defaultValue={order?.note ?? ""} />
     </FormDialog>
   );
 }
