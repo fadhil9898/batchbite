@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -33,13 +34,16 @@ public class PaymentProofService {
     private final PaymentProofRepository proofs;
     private final PaymentProofPhotoRepository photos;
     private final PaymentService payments;
+    private final FileStorageService files;
 
     public PaymentProofService(SalesOrderRepository orders, PaymentProofRepository proofs,
-                               PaymentProofPhotoRepository photos, PaymentService payments) {
+                               PaymentProofPhotoRepository photos, PaymentService payments,
+                               FileStorageService files) {
         this.orders = orders;
         this.proofs = proofs;
         this.photos = photos;
         this.payments = payments;
+        this.files = files;
     }
 
     // Pesanan harus sudah dikunci atau baru dibuat oleh pemanggil
@@ -54,7 +58,11 @@ public class PaymentProofService {
     public PaymentProofPhoto photo(Long orderId, Long proofId) {
         return proofs.findById(proofId)
                 .filter(p -> p.getOrder().getId().equals(orderId))
-                .flatMap(p -> photos.findById(p.getId()))
+                .flatMap(p -> p.getImageFile() == null
+                        ? photos.findById(p.getId())
+                        // bukti dari akun pelanggan menyimpan fotonya di folder uploads
+                        : Optional.of(new PaymentProofPhoto(
+                        p.getId(), p.getImageType(), files.load(p.getImageFile()))))
                 .orElseThrow(() -> new NotFoundException("Bukti bayar tidak ditemukan"));
     }
 

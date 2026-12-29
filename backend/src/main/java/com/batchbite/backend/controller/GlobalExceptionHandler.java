@@ -1,16 +1,15 @@
-
 package com.batchbite.backend.controller;
 
 import com.batchbite.backend.exception.BusinessException;
 import com.batchbite.backend.exception.NotFoundException;
-
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
@@ -55,17 +54,20 @@ public class GlobalExceptionHandler {
             MissingServletRequestPartException ex) {
 
         return ResponseEntity.badRequest()
-                .body(Map.of("message", "photo".equals(ex.getRequestPartName())
-                        ? "Foto bukti bayar wajib diunggah"
-                        : "Format data tidak valid"));
+                .body(Map.of("message",
+                        "photo".equals(ex.getRequestPartName())
+                                ? "Foto bukti bayar wajib diunggah"
+                                : "Format data tidak valid"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> uploadTooLarge(
-            MaxUploadSizeExceededException ex) {
+            MaxUploadSizeExceededException ex, HttpServletRequest request) {
+        // foto dari akun pelanggan dibatasi 3 MB, alur pemesanan tanpa login 5 MB
+        String limit = request.getRequestURI().startsWith("/api/me/") ? "3 MB" : "5 MB";
 
         return ResponseEntity.badRequest()
-                .body(Map.of("message", "Ukuran foto maksimal 5 MB"));
+                .body(Map.of("message", "Ukuran foto maksimal " + limit));
     }
 
     @ExceptionHandler(BusinessException.class)
@@ -90,5 +92,13 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.badRequest()
                 .body(Map.of("message", "Parameter tidak valid"));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> missingParam(
+            MissingServletRequestParameterException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", "Data tidak lengkap"));
     }
 }

@@ -37,3 +37,7 @@ replay_pid*
 #environment 
 env/
 .env
+
+# Uploaded files
+backend/uploads/
+uploads/

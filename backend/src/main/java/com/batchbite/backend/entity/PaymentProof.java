@@ -1,3 +1,4 @@
+
 package com.batchbite.backend.entity;
 
 import jakarta.persistence.*;
@@ -5,7 +6,6 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// Bukti bayar yang dikirim pelanggan. Baru menjadi Payment setelah diterima.
 @Entity
 @Table(name = "payment_proofs")
 public class PaymentProof {
@@ -18,9 +18,19 @@ public class PaymentProof {
     @JoinColumn(name = "order_id", nullable = false)
     private SalesOrder order;
 
-    // Nominal yang diminta ke pelanggan saat mengirim bukti
     @Column(nullable = false, updatable = false)
     private BigDecimal amount;
+
+    // Nama file foto di folder upload.
+    // Nullable karena alur lain menggunakan PaymentProofPhoto.
+    @Column(updatable = false)
+    private String imageFile;
+
+    @Column(updatable = false)
+    private String imageType;
+
+    @Column(updatable = false)
+    private String note;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -28,37 +38,53 @@ public class PaymentProof {
 
     private String rejectReason;
 
+    private LocalDateTime reviewedAt;
+
+    private String reviewedBy;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
-
-    private LocalDateTime reviewedAt;
-    private String reviewedBy;
 
     protected PaymentProof() {
     }
 
+    // Constructor untuk PaymentProofService (GitHub).
     public PaymentProof(SalesOrder order, BigDecimal amount) {
         this.order = order;
         this.amount = amount;
     }
 
-    public void accept(String username) {
-        review(ProofStatus.DITERIMA, username);
+    // Constructor untuk ProofService (lokal).
+    public PaymentProof(
+            SalesOrder order,
+            BigDecimal amount,
+            String imageFile,
+            String imageType,
+            String note
+    ) {
+        this.order = order;
+        this.amount = amount;
+        this.imageFile = imageFile;
+        this.imageType = imageType;
+        this.note = note;
     }
 
-    public void reject(String username, String reason) {
-        review(ProofStatus.DITOLAK, username);
+    public void accept(String reviewer) {
+        this.status = ProofStatus.DITERIMA;
+        this.reviewedBy = reviewer;
+        this.reviewedAt = LocalDateTime.now();
+        this.rejectReason = null;
+    }
+
+    public void reject(String reviewer, String reason) {
+        this.status = ProofStatus.DITOLAK;
         this.rejectReason = reason;
-    }
-
-    private void review(ProofStatus result, String username) {
-        this.status = result;
-        this.reviewedBy = username;
+        this.reviewedBy = reviewer;
         this.reviewedAt = LocalDateTime.now();
     }
 
     public boolean isPending() {
-        return status == ProofStatus.MENUNGGU;
+        return this.status == ProofStatus.MENUNGGU;
     }
 
     public Long getId() {
@@ -73,6 +99,18 @@ public class PaymentProof {
         return amount;
     }
 
+    public String getImageFile() {
+        return imageFile;
+    }
+
+    public String getImageType() {
+        return imageType;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
     public ProofStatus getStatus() {
         return status;
     }
@@ -81,15 +119,15 @@ public class PaymentProof {
         return rejectReason;
     }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
     public LocalDateTime getReviewedAt() {
         return reviewedAt;
     }
 
     public String getReviewedBy() {
         return reviewedBy;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 }

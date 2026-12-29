@@ -4,12 +4,12 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 - **Base URL:** `http://localhost:8080`
 - **Format:** JSON (`Content-Type: application/json`)
-- **Terakhir diperbarui:** sampai T12 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi, otorisasi per peran, filter riwayat penjualan), ditambah pemesanan pelanggan dan bukti bayar
+- **Terakhir diperbarui:** sampai T12 (login, produk, bahan baku, pelanggan, periode PO, pesanan, pembayaran, mutasi dan penyesuaian stok, riwayat stok, rekap produksi, otorisasi per peran, filter riwayat penjualan), ditambah akun pelanggan (Fase 1), pesanan dan bukti bayar dari akun pelanggan (Fase 2), dan pemesanan tanpa login
 
 ## Aturan umum
 
 ### Autentikasi
-Semua endpoint **kecuali** `/api/ping`, `/api/auth/login`, dan `/api/public/**` memerlukan token.
+Semua endpoint **kecuali** `/api/ping`, `/api/auth/login`, `/api/auth/register`, dan `/api/public/**` memerlukan token.
 Kirim di header:
 
 ```
@@ -24,7 +24,7 @@ Token didapat dari login. Token tanpa header, salah, atau kedaluwarsa menghasilk
 |---|---|
 | 200 | Berhasil (termasuk saat membuat data baru) |
 | 400 | Data tidak valid atau melanggar aturan bisnis. Body berisi field `message` |
-| 401 | Belum login, token salah, atau token kedaluwarsa. Body kosong |
+| 401 | Belum login, token salah, atau token kedaluwarsa. Selain dari login, body tidak berisi `message` |
 | 403 | Sudah login, tapi peran tidak diizinkan untuk aksi ini. Lihat bagian "Peran pengguna" |
 | 404 | Data dengan `id` itu tidak ditemukan |
 
@@ -49,9 +49,8 @@ Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `mess
 
 ### Ditolak karena peran (403)
 
-```json
-{ "message": "Anda tidak punya izin untuk aksi ini" }
-```
+Body tidak berisi `message` (hanya `status`, `error`, dan `path`), jadi frontend menampilkan teksnya sendiri.
+
 Izin dicek **sebelum** validasi dan sebelum data dicari. Jadi `STAFF` yang memanggil endpoint
 khusus `ADMIN` selalu mendapat 403, bukan 400 atau 404, apa pun isi permintaannya.
 
@@ -75,34 +74,53 @@ Tanpa token. Respons: teks `ok`.
 ## Autentikasi
 
 ### `POST /api/auth/login`
-Tanpa token.
+Tanpa token. `username` berisi **email** (huruf besar kecil tidak dibedakan).
 
 Request:
 ```json
-{ "username": "admin", "password": "passwordmu" }
+{ "username": "admin@batchbite.id", "password": "passwordmu" }
 ```
-Validasi: username 3-50 karakter, password 8-72 karakter.
+Validasi: `username` 3-50 karakter, `password` 8-72 karakter.
 
 Respons 200:
 ```json
-{ "token": "eyJhbGciOi...", "username": "admin", "role": "ADMIN" }
+{ "token": "eyJhbGciOi...", "username": "admin@batchbite.id", "role": "ADMIN", "name": "Admin 94 Naga" }
 ```
-`role` bernilai `ADMIN` atau `STAFF`. Frontend memakainya untuk menampilkan atau menyembunyikan tombol,
+`role` bernilai `ADMIN`, `STAFF`, atau `PELANGGAN`. Frontend memakainya untuk memilih tampilan,
 tetapi yang menjaga izin tetap backend.
 
-Respons 401 (username atau password salah, atau akun nonaktif):
+Respons 401 (email atau password salah, atau akun nonaktif):
 ```json
-{ "message": "Username atau password salah" }
+{ "message": "Email atau password salah" }
 ```
 
 Simpan `token` dan kirim di header `Authorization` untuk semua permintaan berikutnya.
 
-### `GET /api/auth/me`
-Perlu token. Respons 200:
+### `POST /api/auth/register`
+Tanpa token. Pelanggan mendaftar sendiri dan langsung masuk.
+
+Request:
 ```json
-{ "username": "admin" }
+{ "name": "Bima Satria", "email": "bima@contoh.id", "contact": "0855-5555-0104", "password": "Rahasia123" }
 ```
-Dipakai untuk mengecek token masih valid.
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `name` | string | wajib, maksimal 100 karakter |
+| `email` | string | wajib, format email, maksimal 50 karakter, belum terdaftar |
+| `contact` | string | wajib, minimal 9 angka, maksimal 30 karakter, belum dipakai pelanggan lain |
+| `password` | string | wajib, 8-72 karakter |
+
+Respons 200: sama dengan login, dengan `role` `PELANGGAN`. Data pelanggan ikut dibuat.
+400 jika email sudah terdaftar atau kontak sudah dipakai. Kontak yang sama **tidak** digabung otomatis,
+supaya orang lain tidak bisa melihat pesanan milik nomor itu.
+
+### `GET /api/auth/me`
+Semua peran. Respons 200:
+```json
+{ "username": "bima@contoh.id", "role": "PELANGGAN", "name": "Bima Satria" }
+```
+Dipakai untuk mengecek token masih valid. 401 jika akun sudah nonaktif.
 
 ---
 
@@ -532,9 +550,9 @@ ada pembayaran yang dibatalkan.
 
 ---
 
-## Bukti bayar (`/api/orders/{orderId}/payment-proofs`)
+## Bukti bayar per pesanan (`/api/orders/{orderId}/payment-proofs`)
 
-Bukti dikirim pelanggan lewat halaman publik. Daftarnya ada di field `proofs` pada pesanan.
+Dipakai rincian pesanan di frontend sekarang. Untuk alur akun pelanggan, lihat "Verifikasi bukti bayar". Daftarnya ada di field `proofs` pada pesanan.
 
 ### `GET /api/orders/{orderId}/payment-proofs/{proofId}/photo`
 Semua yang login. Respons 200: isi foto (`image/jpeg`, `image/png`, atau `image/webp`). Karena butuh header
@@ -560,9 +578,113 @@ melunasi uang muka. Kode yang sudah ada dipakai lagi. Respons 200: pesanan lengk
 
 ---
 
-## Halaman pelanggan (`/api/public`)
+## Katalog publik (`/api/public`)
 
-Tanpa token.
+Tanpa token. Dipakai halaman awal pelanggan.
+
+### `GET /api/public/products`
+Produk **aktif** saja, urut nama. Respons 200:
+```json
+[{ "id": 1, "name": "Cireng Original", "price": 10000, "unit": "porsi" }]
+```
+
+### `GET /api/public/periods`
+Periode berstatus **`OPEN`** saja, terbaru dulu. Array kosong berarti pemesanan sedang tutup. Respons 200:
+```json
+[{ "id": 1, "name": "PO-241", "openDate": "2026-12-28", "closeDate": "2026-12-31" }]
+```
+
+---
+
+## Pesanan saya (`/api/me`)
+
+**Hanya `PELANGGAN`** (`ADMIN` dan `STAFF` mendapat 403). Pelanggan diambil dari akun yang login, bukan dari request.
+Pesanan atau bukti milik pelanggan lain selalu dijawab **404**.
+
+Bentuk respons pesanan:
+```json
+{ "order": { "id": 12, "status": "BARU", "...": "sama dengan objek pesanan" }, "proofs": [] }
+```
+`order` sama dengan respons `GET /api/orders/{id}`. `proofs` berisi objek bukti di bawah, **terbaru dulu**
+(pakai yang ini, bukan `order.proofs` yang urut dari pertama).
+
+Objek bukti bayar:
+```json
+{
+  "id": 7,
+  "orderId": 12,
+  "customerName": "Bima Satria",
+  "amount": 10000,
+  "status": "MENUNGGU",
+  "note": "DP",
+  "rejectReason": null,
+  "createdAt": "2026-12-30T09:00:00",
+  "reviewedAt": null,
+  "reviewedBy": null
+}
+```
+`status`: `MENUNGGU`, `DITERIMA`, atau `DITOLAK` (alasannya di `rejectReason`).
+
+### `GET /api/me/orders`
+Semua pesanan milik pelanggan yang login, terbaru dulu.
+
+### `POST /api/me/orders`
+```json
+{ "periodId": 1, "note": "ambil sore", "items": [{ "productId": 1, "quantity": 2 }] }
+```
+`periodId` **opsional**: kalau kosong, dipakai periode `OPEN` terbaru. Aturan `note` dan `items` sama dengan
+`POST /api/orders`, dan total tetap dihitung server. Respons 200: pesanan.
+400 jika tidak ada periode yang dibuka, periode sudah ditutup, atau produk nonaktif.
+
+### `PUT /api/me/orders/{id}/cancel`
+Tanpa body. Hanya bisa saat pesanan `BARU`, tanpa pembayaran, dan tanpa bukti `MENUNGGU`. Selain itu 400.
+
+### `POST /api/me/orders/{id}/proofs`
+Unggah bukti bayar, `multipart/form-data`:
+
+| Bagian | Aturan |
+|---|---|
+| `image` | wajib, JPG, PNG, atau WEBP, maksimal **3 MB**. Jenis dicek dari isi file, bukan namanya |
+| `amount` | wajib, lebih dari 0, maksimal 2 angka di belakang koma, tidak melebihi sisa tagihan |
+| `note` | opsional, maksimal 255 karakter |
+
+Respons 200: objek bukti berstatus `MENUNGGU`. Belum dihitung sebagai pembayaran sampai diterima petugas.
+400 jika masih ada bukti `MENUNGGU`, pesanan sudah lunas, atau pesanan dibatalkan.
+
+**Bayar ulang:** kalau bukti ditolak, unggah lagi lewat endpoint yang sama. Tidak perlu kode.
+
+### `GET /api/me/proofs/{id}/image`
+Isi foto bukti milik sendiri. Butuh header `Authorization`, jadi ambil sebagai blob, bukan langsung di `<img src>`.
+
+---
+
+## Verifikasi bukti bayar (`/api/proofs`)
+
+`ADMIN` dan `STAFF`. Berisi semua bukti, baik dari akun pelanggan maupun dari pemesanan tanpa login.
+
+### `GET /api/proofs`
+Terbaru dulu. Query opsional `status`: `MENUNGGU`, `DITERIMA`, atau `DITOLAK`. Respons 200: array objek bukti.
+
+### `GET /api/proofs/{id}/image`
+Isi foto. 404 jika bukti atau fotonya tidak ada.
+
+### `PUT /api/proofs/{id}/accept`
+Tanpa body. Mencatat pembayaran `QRIS` sebesar `amount` pada bukti, dengan aturan yang sama seperti
+`POST /api/orders/{orderId}/payments`. Respons 200: objek bukti berstatus `DITERIMA`.
+400 jika bukti sudah diperiksa atau nominalnya melebihi sisa tagihan. Kalau uang yang masuk berbeda dari
+nominal bukti, tolak dan minta pelanggan mengunggah nominal yang benar.
+
+### `PUT /api/proofs/{id}/reject`
+```json
+{ "reason": "Foto buram" }
+```
+`reason` wajib, maksimal 255 karakter. Respons 200: objek bukti berstatus `DITOLAK`. Pesanan tidak ikut dibatalkan.
+
+---
+
+## Pemesanan tanpa login (`/api/public`)
+
+Tanpa token. Alur lama yang masih dipakai frontend sampai halaman akun pelanggan (Fase 3) selesai.
 
 ### `GET /api/public/order-form`
 ```json
@@ -662,7 +784,10 @@ Aturan:
 
 ## Peran pengguna
 
-Peran dibaca dari token saat login (`role`: `ADMIN` atau `STAFF`).
+Peran dibaca dari token saat login (`role`: `ADMIN`, `STAFF`, atau `PELANGGAN`).
+
+`PELANGGAN` hanya bisa membuka `/api/me/**`, `/api/auth/me`, dan endpoint publik. Endpoint lain menjawab 403.
+"Semua yang login" di dokumen ini berarti `ADMIN` dan `STAFF`.
 
 | Aksi | `ADMIN` | `STAFF` |
 |---|---|---|
@@ -676,7 +801,8 @@ Peran dibaca dari token saat login (`role`: `ADMIN` atau `STAFF`).
 | `POST` dan `PUT` periode PO | ya | **tidak** (403) |
 | Batalkan pembayaran | ya | **tidak** (403) |
 | Lihat foto bukti, buat kode bayar ulang | ya | ya |
-| Terima atau tolak bukti bayar | ya | **tidak** (403) |
+| Terima atau tolak bukti bayar lewat `/api/proofs` | ya | ya |
+| Terima atau tolak bukti bayar lewat `/api/orders/.../payment-proofs` | ya | **tidak** (403) |
 
 Catatan:
 - `STAFF` tidak bisa menambah pelanggan baru. Saat menginput pesanan, `STAFF` hanya bisa memilih pelanggan yang sudah ada.

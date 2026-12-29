@@ -1,12 +1,12 @@
 package com.batchbite.backend.config;
 
 import com.batchbite.backend.service.JwtService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,87 +19,120 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
+@EnableWebSecurity
 public class SecurityConfig {
 
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+    private final JwtService jwtService;
+
+    public SecurityConfig(JwtService jwtService) {
+        this.jwtService = jwtService;
     }
 
     @Bean
-    SecurityFilterChain chain(HttpSecurity http, JwtService jwtService) throws Exception {
-        http.csrf(c -> c.disable())
-                .cors(Customizer.withDefaults())
-                .sessionManagement(s ->
-                        s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .exceptionHandling(e -> e
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                        })
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            response.setStatus(HttpStatus.FORBIDDEN.value());
-                            response.setContentType("application/json;charset=UTF-8");
-                            response.getWriter().write(
-                                    "{\"message\":\"Anda tidak punya izin untuk aksi ini\"}");
-                        })
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(
+                                        HttpServletResponse.SC_UNAUTHORIZED,
+                                        "Unauthorized"
+                                )
+                        )
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                response.sendError(
+                                        HttpServletResponse.SC_FORBIDDEN,
+                                        "Forbidden"
+                                )
+                        )
                 )
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/ping", "/api/auth/login").permitAll()
+                        // Terbuka untuk siapa saja
+                        .requestMatchers(
+                                "/api/ping",
+                                "/api/auth/login",
+                                "/api/auth/register"
+                        ).permitAll()
                         .requestMatchers("/error").permitAll()
-
-                        // halaman pelanggan, tanpa login
                         .requestMatchers("/api/public/**").permitAll()
 
-                        // endpoint khusus pengujian peran
+                        // Semua peran yang sudah login
+                        .requestMatchers("/api/auth/me").authenticated()
+
+                        // Jalur khusus pelanggan
+                        .requestMatchers("/api/me/**").hasRole("PELANGGAN")
+
+                        // Endpoint khusus ADMIN dan STAFF
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF")
 
-                        // master data: hanya ADMIN yang boleh menambah dan mengubah
-                        .requestMatchers(HttpMethod.POST,
-                                "/api/products", "/api/ingredients",
-                                "/api/customers", "/api/po-periods").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT,
-                                "/api/products/*", "/api/ingredients/*",
-                                "/api/customers/*", "/api/po-periods/*").hasRole("ADMIN")
+                        // Master data: hanya ADMIN yang boleh menambah
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/products",
+                                "/api/ingredients",
+                                "/api/customers",
+                                "/api/po-periods"
+                        ).hasRole("ADMIN")
 
-                        // pembatalan pembayaran: hanya ADMIN
-                        .requestMatchers(HttpMethod.PUT,
-                                "/api/orders/*/payments/*/cancel").hasRole("ADMIN")
+                        // Master data: hanya ADMIN yang boleh mengubah
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/products/*",
+                                "/api/ingredients/*",
+                                "/api/customers/*",
+                                "/api/po-periods/*"
+                        ).hasRole("ADMIN")
 
-                        // terima atau tolak bukti bayar: hanya ADMIN
-                        .requestMatchers(HttpMethod.PUT,
+                        // Pembatalan pembayaran: hanya ADMIN
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/orders/*/payments/*/cancel"
+                        ).hasRole("ADMIN")
+
+                        // Review bukti pembayaran melalui endpoint lama: hanya ADMIN
+                        .requestMatchers(
+                                HttpMethod.PUT,
                                 "/api/orders/*/payment-proofs/*/accept",
-                                "/api/orders/*/payment-proofs/*/reject").hasRole("ADMIN")
+                                "/api/orders/*/payment-proofs/*/reject"
+                        ).hasRole("ADMIN")
 
-                        // Pilihan B (penyesuaian stok khusus ADMIN): hapus tanda // di dua baris ini
-                        // .requestMatchers(HttpMethod.POST,
-                        //         "/api/ingredients/*/stock-adjustments").hasRole("ADMIN")
+                        // Endpoint lainnya: ADMIN dan STAFF
+                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "STAFF")
 
-                        // sisanya (semua GET, pesanan, pembayaran, mutasi dan penyesuaian stok): semua yang login
-                        .anyRequest().authenticated()
+                        // Selain itu ditolak
+                        .anyRequest().denyAll()
                 )
                 .addFilterBefore(
                         new JwtAuthFilter(jwtService),
                         UsernamePasswordAuthenticationFilter.class
                 );
+
         return http.build();
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration cfg = new CorsConfiguration();
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 
-        cfg.setAllowedOrigins(List.of("http://localhost:5173"));
-        cfg.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
-        );
-        cfg.setAllowedHeaders(List.of("*"));
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
 
-        UrlBasedCorsConfigurationSource src =
-                new UrlBasedCorsConfigurationSource();
+        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
+        ));
+        config.setAllowedHeaders(List.of("*"));
+        config.setAllowCredentials(true);
 
-        src.registerCorsConfiguration("/**", cfg);
+        UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();
+        src.registerCorsConfiguration("/**", config);
 
         return src;
     }
