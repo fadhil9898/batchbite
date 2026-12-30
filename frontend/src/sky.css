@@ -1,7 +1,9 @@
 /* Latar bergambar di belakang semua halaman (components/Sky.jsx). */
 .sky {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: var(--layar, 100%);
+  container-type: size;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
@@ -23,7 +25,7 @@
   --size: clamp(92px, 11vw, 150px);
   width: var(--size);
   height: var(--size);
-  top: clamp(58px, 9vh, 92px);
+  top: clamp(58px, 9cqh, 92px);
   right: clamp(18px, 5vw, 84px);
   border-radius: 50%;
   background: light-dark(#fbfff0, #0e1a0b);
@@ -50,7 +52,7 @@
 }
 
 .ring {
-  width: min(118vh, 1040px);
+  width: min(118cqh, 1040px);
   aspect-ratio: 1;
   left: 50%;
   top: 50%;
@@ -107,9 +109,9 @@
 }
 
 .naga {
-  height: min(82vh, 860px);
+  height: min(82cqh, 860px);
   aspect-ratio: 460 / 880;
-  bottom: -1vh;
+  bottom: -1cqh;
 }
 
 .n1 {
@@ -145,46 +147,46 @@
 
 .awan-1 {
   left: 2%;
-  top: 7vh;
+  top: 7cqh;
 }
 
 .awan-2 {
   left: 31%;
-  top: 2vh;
+  top: 2cqh;
   scale: 0.7;
 }
 
 .awan-3 {
   right: 21%;
-  top: 20vh;
+  top: 20cqh;
   scale: 0.8;
 }
 
 .awan-4 {
   left: -3%;
-  bottom: 25vh;
+  bottom: 25cqh;
 }
 
 .awan-5 {
   right: -2%;
-  bottom: 33vh;
+  bottom: 33cqh;
   scale: -1 1;
 }
 
 .awan-6 {
   left: 20%;
-  bottom: 9vh;
+  bottom: 9cqh;
   scale: 0.85;
 }
 
 .awan-7 {
   right: 19%;
-  bottom: 6vh;
+  bottom: 6cqh;
 }
 
 .awan-8 {
   left: 46%;
-  bottom: 20vh;
+  bottom: 20cqh;
   scale: 0.6;
 }
 
@@ -202,7 +204,7 @@
 .daun {
   width: clamp(280px, 38vw, 560px);
   aspect-ratio: 1.2;
-  bottom: -7vh;
+  bottom: -7cqh;
   transform-origin: 50% 92%; /* pangkal daun */
 }
 
@@ -251,7 +253,7 @@ body:has(.app) .awan-2 {
   }
 
   .naga {
-    height: 74vh;
+    height: 74cqh;
   }
 
   .n1 {
