@@ -203,7 +203,8 @@ button {
 .sidebar,
 .tabs,
 .topbar .brand,
-.topbar .tag,
+.topbar .theme-switch,
+.door > .theme-switch,
 .door-form,
 .account-bar,
 .preview-bar,
@@ -225,7 +226,8 @@ dialog {
 /* Menu yang dilewati tulisan saat digulir dibuat lebih buram */
 .tabs,
 .topbar .brand,
-.topbar .tag,
+.topbar .theme-switch,
+.door > .theme-switch,
 .account-bar,
 .pill {
   background: var(--sheen), var(--glass-thick);
@@ -777,11 +779,6 @@ dialog h2 {
   box-shadow: var(--lime-shadow);
 }
 
-.sidebar .theme-switch {
-  flex: none;
-  margin: 6px 2px 2px;
-}
-
 .icon {
   width: 21px;
   height: 21px;
@@ -794,7 +791,7 @@ dialog h2 {
 }
 
 main {
-  padding: 28px clamp(16px, 3vw, 36px) 110px;
+  padding: 10px clamp(16px, 3vw, 36px) 110px;
   max-width: 1200px;
   width: 100%;
   margin: auto;
@@ -803,7 +800,14 @@ main {
   align-content: start;
 }
 
-.topbar,
+/* Di laptop hanya berisi pilihan mode tampilan, di HP juga logo */
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 20px 0;
+}
+
+.topbar .brand,
 .tabs {
   display: none;
 }
@@ -845,18 +849,6 @@ main {
   height: 19px;
 }
 
-.sidebar .theme-switch button {
-  min-height: 38px;
-  min-width: 0;
-  padding: 0 4px;
-  gap: 4px;
-}
-
-.sidebar .theme-switch .icon {
-  width: 16px;
-  height: 16px;
-}
-
 .customer-header .theme-switch {
   position: absolute;
   top: 18px;
@@ -864,12 +856,27 @@ main {
   background: #ffffff2e;
 }
 
-/* Layar masuk */
+/* Layar masuk: selalu pas satu layar dan tidak bisa digulir. Di layar yang sangat pendek,
+   yang bisa digulir hanya isi kartunya, supaya tombol Masuk tetap terjangkau. */
+body:has(.door) {
+  overflow: hidden;
+}
+
 .door {
-  min-height: 100dvh;
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
   background: linear-gradient(90deg, var(--door) 44%, #0000 74%);
+}
+
+.door > .theme-switch {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 1;
 }
 
 .door-picture {
@@ -903,7 +910,10 @@ main {
 }
 
 .door-art {
+  flex: 0 1 450px;
+  min-height: 0;
   width: min(100%, 520px);
+  object-fit: contain;
   align-self: center;
 }
 
@@ -916,6 +926,8 @@ main {
   justify-items: start;
   max-width: 440px;
   width: calc(100% - 48px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
   margin: auto;
 }
 
@@ -1181,7 +1193,6 @@ p a {
   }
 
   .topbar {
-    display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 10px 14px;
@@ -1191,7 +1202,12 @@ p a {
     pointer-events: none;
   }
 
+  .topbar .theme-switch {
+    pointer-events: auto;
+  }
+
   .topbar .brand {
+    display: flex;
     padding: 5px 18px 5px 5px;
     font-size: 16px;
     border-radius: 999px;
@@ -1200,11 +1216,6 @@ p a {
   .topbar .brand img {
     width: 40px;
     height: 40px;
-  }
-
-  .topbar .tag {
-    color: var(--ink);
-    padding: 12px 17px;
   }
 
   main {
@@ -1286,12 +1297,37 @@ p a {
 @media (max-width: 760px) {
   .door {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     background: linear-gradient(var(--door) 38%, #0000 74%);
   }
 
   .door-picture {
     padding: 22px 22px 0;
+  }
+
+  .door > .theme-switch {
+    top: 19px;
+    right: 14px;
+  }
+
+  /* Tombol kembali cukup ikonnya, supaya muat sebaris dengan pilihan mode */
+  .door-picture .back {
+    width: 44px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    font-size: 0;
+    margin: 0 0 0 -8px;
+  }
+
+  .door-picture .brand {
+    font-size: 17px;
+    gap: 8px;
+  }
+
+  .door-picture .brand img {
+    width: 40px;
+    height: 40px;
   }
 
   /* Di HP cukup naga di latar */
@@ -1302,6 +1338,68 @@ p a {
   .door-form {
     width: calc(100% - 28px);
     margin: 14px auto auto;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 760px) {
+  .door-picture h1 {
+    font-size: 27px;
+  }
+
+  .door-picture p {
+    display: none;
+  }
+
+  .door-picture,
+  .door-form,
+  .door-form form {
+    gap: 12px;
+  }
+
+  .door-form {
+    padding: 18px 20px;
+  }
+}
+
+/* HP kecil: nama toko dan tombol tema berbagi satu baris */
+@media (max-width: 380px) {
+  .door-picture .brand small {
+    display: none;
+  }
+
+  .door > .theme-switch button {
+    min-width: 40px;
+    padding: 0 6px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 600px) {
+  .door-form {
+    padding: 14px 18px;
+  }
+
+  .door-picture,
+  .door-form,
+  .door-form form {
+    gap: 9px;
+  }
+}
+
+/* HP dimiringkan atau layar sangat pendek: judulnya disembunyikan */
+@media (max-height: 520px) {
+  .door-picture .stack {
+    display: none;
+  }
+
+  .door-form {
+    gap: 10px;
+    padding: 16px 22px;
+    width: calc(100% - 180px);
+    align-content: start;
+  }
+
+  .door-form form {
+    gap: 10px;
   }
 }
 

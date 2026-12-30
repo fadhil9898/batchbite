@@ -41,6 +41,7 @@ export default function Login({ notice, onLogin }) {
 
   return (
     <div className="door">
+      <ThemeSwitch />
       <div className="door-picture">
         <div className="row">
           <BackButton href="#pesan" />
@@ -54,7 +55,6 @@ export default function Login({ notice, onLogin }) {
       </div>
       <div className="door-form">
         <h2>Masuk ke BatchBite</h2>
-        <ThemeSwitch />
         <form className="stack" onSubmit={submit} noValidate>
           <Field
             label="Email"

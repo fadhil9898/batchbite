@@ -65,12 +65,11 @@ export function Layout({ page, onLogout, children }) {
           <Icon path={ICON_LOGOUT} />
           Keluar
         </button>
-        <ThemeSwitch showLabels />
       </nav>
       <div>
         <div className="topbar">
           <Brand />
-          <span className="tag">{roleLabel(user.role)}</span>
+          <ThemeSwitch />
         </div>
         <main>{children}</main>
       </div>
@@ -89,7 +88,7 @@ export function Layout({ page, onLogout, children }) {
 
 // Isi menu "Lainnya" di layar kecil.
 export function MoreMenu({ onLogout }) {
-  const { isAdmin } = useSession();
+  const { user, isAdmin } = useSession();
   const items = [...MENU.slice(TAB_COUNT), ...(isAdmin ? ADMIN_MENU : [])];
 
   return (
@@ -108,10 +107,9 @@ export function MoreMenu({ onLogout }) {
           ))}
         </div>
       </section>
-      <section className="card">
-        <h2>Mode tampilan</h2>
-        <ThemeSwitch showLabels />
-      </section>
+      <p className="notice">
+        Masuk sebagai {user.username} ({roleLabel(user.role)})
+      </p>
       <div className="row">
         <button type="button" className="button danger" onClick={onLogout}>
           Keluar
