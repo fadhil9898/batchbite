@@ -20,10 +20,11 @@ Dokumentasi endpoint ada di [API.md](API.md).
 > Produk, Pelanggan, Riwayat penjualan, dan Periode PO (khusus Admin). Pembayaran, status, dan isi
 > pesanan yang masih Baru diatur dari rincian pesanan.
 >
-> Akun pelanggan (`/api/me`) baru ada di backend, halamannya menyusul. Di frontend sekarang, pelanggan
-> masih memesan tanpa login. `http://localhost:5173` langsung membuka form pesanan, dan `#pesan`
-> berisi halaman awal serta kirim ulang bukti bayar. Admin menerima atau menolak buktinya dari rincian
-> pesanan. Admin dan Staf masuk lewat `http://localhost:5173/#masuk`.
+> Pelanggan harus daftar atau masuk dulu sebelum mengisi pesanan. `http://localhost:5173` langsung
+> membuka halaman pesan: yang belum masuk diarahkan ke Masuk atau Daftar, lalu kembali ke form.
+> `#pesan` berisi halaman awal dan kirim ulang bukti bayar dengan kode (untuk pesanan lama tanpa
+> akun). Admin menerima atau menolak bukti dari rincian pesanan. Admin dan Staf masuk lewat
+> `http://localhost:5173/#masuk`.
 
 ## Struktur repo
 

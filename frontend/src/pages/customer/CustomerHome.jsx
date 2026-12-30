@@ -47,7 +47,11 @@ export default function CustomerHome({ preview }) {
           <Card title={open ? "Mau pesan cireng?" : "Pemesanan ditutup"}>
             {open ? (
               <>
-                <p className="muted">Pilih rasa dan jumlah, bayar, lalu unggah buktinya.</p>
+                <p className="muted">
+                  {isCustomer(user)
+                    ? "Pilih rasa dan jumlah, lalu bayar dari rincian pesanan."
+                    : "Masuk atau daftar akun dulu, lalu pilih rasa dan jumlahnya."}
+                </p>
                 <a className="button primary" href="#form">
                   Pesan sekarang
                 </a>
