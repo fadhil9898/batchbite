@@ -3,6 +3,12 @@
 @import './sky.css';
 @import './motion.css';
 
+/* Lensa tepi kaca, diisi per panel oleh lib/lens.js */
+@property --lens {
+  syntax: '*';
+  inherits: false;
+}
+
 :root {
   color-scheme: light dark;
   --ink: light-dark(#0c1808, #f8fdf1);
@@ -14,29 +20,31 @@
   --on-lime: #12210c;
   --main: light-dark(#2c661b, #a9d95c);
   --on-main: light-dark(#fff, #12210c);
-  --red: light-dark(#a01235, #ffbcc8);
+  --red: light-dark(#850a28, #ffbcc8);
   --red-bg: light-dark(#ffd5dcd9, #6b1a2ecc);
   --amber: light-dark(#6b3500, #ffdf9e);
   --amber-bg: light-dark(#ffe09ae0, #5e430dcc);
   --ok: light-dark(#fff, #12210c);
   --ok-bg: light-dark(#37742a, #a9d95c);
-  --stat-1: light-dark(#cdee9ca8, #34661ea6);
-  --stat-2: light-dark(#e2f5c6a8, #254f18a6);
-  --stat-3: light-dark(#c2e9caa8, #184d30a6);
-  --stat-4: light-dark(#d6efd4a8, #285e44a6);
+  --stat-1: light-dark(#cdee9c6b, #34661e6b);
+  --stat-2: light-dark(#e2f5c66b, #254f186b);
+  --stat-3: light-dark(#c2e9ca6b, #184d306b);
+  --stat-4: light-dark(#d6efd46b, #285e446b);
   --door: light-dark(#277038, #0a1c10);
 
   /* Bahan kaca */
-  --glass: light-dark(#fbfff48f, #0c180899);
-  --glass-thick: light-dark(#fbfff4c7, #0f1c0ac7);
-  --blur: blur(15px) saturate(1.65) brightness(1.05);
+  --glass: light-dark(#fbfff452, #0c180857);
+  --glass-thick: light-dark(#fbfff48c, #0f1c0a8c);
+  --dim: 1;
+  --blur: blur(3px) saturate(1.5) brightness(var(--dim));
+  --blur-thick: blur(8px) saturate(1.6) brightness(var(--dim));
   --sheen: linear-gradient(
     128deg,
-    light-dark(#ffffffb3, #ffffff38) 0,
-    light-dark(#ffffff2e, #ffffff0d) 17%,
-    #fff0 34%,
-    #fff0 68%,
-    light-dark(#ffffff4d, #ffffff1a) 100%
+    light-dark(#ffffff80, #ffffff2b) 0,
+    light-dark(#ffffff1a, #ffffff08) 14%,
+    #fff0 28%,
+    #fff0 76%,
+    light-dark(#ffffff38, #ffffff14) 100%
   );
   --edge: conic-gradient(
     from 315deg,
@@ -75,6 +83,14 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --dim: 0.68;
+}
+
+/* Di mode malam, gambar di balik kaca diredupkan supaya tulisan putih tetap terbaca */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --dim: 0.68;
+  }
 }
 
 * {
@@ -213,7 +229,7 @@ button {
 main > .notice,
 main > .stack > .notice,
 dialog {
-  backdrop-filter: var(--blur);
+  backdrop-filter: var(--lens,) var(--blur);
   box-shadow: var(--rim), var(--lift);
 }
 
@@ -231,6 +247,7 @@ dialog {
 .account-bar,
 .pill {
   background: var(--sheen), var(--glass-thick);
+  backdrop-filter: var(--lens,) var(--blur-thick);
 }
 
 .card,
@@ -545,7 +562,7 @@ select option {
   color: #fff;
   background:
     linear-gradient(128deg, #ffffff5c 0, #ffffff14 15%, #fff0 32%, #fff0 72%, #ffffff2b 100%),
-    linear-gradient(110deg, light-dark(#104720e0, #0a2010a3), light-dark(#184f1fd6, #17401f94));
+    linear-gradient(110deg, light-dark(#104720cc, #0a201070), light-dark(#184f1fc4, #17401f66));
   box-shadow:
     inset 1px 1.5px 1px -0.5px #ffffff80,
     inset -1px -1.5px 1px -0.5px #ffffff59,
@@ -657,7 +674,8 @@ dialog {
   width: min(520px, calc(100vw - 32px));
   max-height: 88dvh;
   overflow: auto;
-  background: var(--sheen), light-dark(#f8fceff0, #16240ff0);
+  background: var(--sheen), light-dark(#f8fcefb8, #16240fb8);
+  backdrop-filter: blur(18px) saturate(1.6);
   color: var(--ink);
 }
 
@@ -943,6 +961,10 @@ body:has(.door) {
 
 .door-form form {
   width: 100%;
+}
+
+.door-form a {
+  color: var(--ink);
 }
 
 .door-form h2 {
@@ -1374,6 +1396,7 @@ p a {
 
   .door-form {
     padding: 16px 18px;
+    background: var(--sheen), var(--glass-thick);
     max-height: none;
     overflow: visible;
   }
@@ -1425,7 +1448,7 @@ main > .stack > small {
   border-radius: 20px;
   padding: 10px 17px;
   background: var(--glass-thick);
-  backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur-thick);
   box-shadow: var(--rim), var(--lift);
 }
 
@@ -1435,6 +1458,7 @@ main > .stack > small {
     --glass: light-dark(#f9fdf1, #1f2815);
     --glass-thick: light-dark(#f9fdf1, #1f2815);
     --blur: none;
+    --blur-thick: none;
     --sheen: linear-gradient(#0000, #0000);
   }
 }
