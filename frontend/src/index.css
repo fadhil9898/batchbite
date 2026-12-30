@@ -692,6 +692,15 @@ dialog h2 {
   font-size: 23px;
 }
 
+dialog:focus {
+  outline: none;
+}
+
+dialog input,
+dialog textarea {
+  scroll-margin-block: 34px;
+}
+
 .toast {
   position: fixed;
   z-index: 99;
@@ -1323,6 +1332,14 @@ p a {
     margin: auto auto 10px;
     width: calc(100% - 20px);
     max-width: 100%;
+  }
+
+  /* Dialog yang diketik menempel di atas, supaya isiannya tidak tertutup keyboard
+     dan HP tidak perlu menggeser halaman */
+  dialog:has(input:not([type='radio'], [type='checkbox'], [type='file']), textarea) {
+    margin: 10px auto auto;
+    --dari: -24px;
+    --pudar: 0;
   }
 }
 
