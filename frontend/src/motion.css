@@ -1,4 +1,4 @@
-/* Semua animasi. Hanya transform dan opacity yang digerakkan, supaya tetap halus di HP. */
+/* Semua animasi selain gambar latar. Hanya transform dan opacity yang digerakkan, supaya tetap halus di HP. */
 :root {
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --smooth: cubic-bezier(0.22, 0.9, 0.3, 1);
@@ -225,7 +225,7 @@ dialog[open]::backdrop {
   }
 }
 
-/* Naga di halaman masuk mengambang pelan. Naga di latar digerakkan oleh Dragon.jsx. */
+/* Naga di halaman masuk mengambang pelan. Gambar latar digerakkan lib/ticker.js. */
 .door-art {
   animation: ngambang 5s ease-in-out infinite alternate;
 }

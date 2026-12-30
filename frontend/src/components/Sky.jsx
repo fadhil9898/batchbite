@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { onFrame } from "../lib/ticker";
 import Dragon from "./Dragon";
 
 // Gambar latar dari desain: naga, awan, daun pisang, cincin, dan anyaman.
@@ -5,9 +7,37 @@ import Dragon from "./Dragon";
 // Naga di <defs> tidak tampil langsung: Dragon.jsx mengambil bentuk dan warnanya, lalu menggerakkannya.
 const CLOUDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
+// Arah tiap helai daun, dalam derajat.
+const LEAVES = [
+  ["d1", [-38, 30, -4]],
+  ["d2", [38, -30, 4]],
+];
+
+const driftCloud = (time, n) => {
+  const x = 70 * Math.sin(time * (0.22 + n * 0.02) + n * 1.7);
+  const y = 9 * Math.sin(time * 0.6 + n);
+  return `translate(${x}px, ${y}px)`;
+};
+
+const swayLeaf = (time, n) => {
+  const angle = 4.5 * Math.sin(time * 0.9 + n * 0.8) + 1.5 * Math.sin(time * 2.1 + n);
+  return `rotate(${angle}deg)`;
+};
+
 export default function Sky() {
+  const skyRef = useRef(null);
+
+  useEffect(() => {
+    const clouds = skyRef.current.querySelectorAll(".awan");
+    const leaves = skyRef.current.querySelectorAll(".daun");
+    return onFrame((time) => {
+      clouds.forEach((cloud, n) => (cloud.style.transform = driftCloud(time, n)));
+      leaves.forEach((leaf, n) => (leaf.style.transform = swayLeaf(time, n)));
+    });
+  }, []);
+
   return (
-    <div className="sky" aria-hidden="true">
+    <div className="sky" aria-hidden="true" ref={skyRef}>
       <svg width="0" height="0">
         <defs>
           <g id="awan">
@@ -47,16 +77,13 @@ export default function Sky() {
         <path d="M952 493L959 500L952 507L945 500ZM936.6 602L951.6 617L936.6 632L921.6 617ZM936.6 611L942.6 617L936.6 623L930.6 617ZM891.4 719L898.4 726L891.4 733L884.4 726ZM819.6 804.6L834.6 819.6L819.6 834.6L804.6 819.6ZM819.6 813.6L825.6 819.6L819.6 825.6L813.6 819.6ZM726 884.4L733 891.4L726 898.4L719 891.4ZM617 921.6L632 936.6L617 951.6L602 936.6ZM617 930.6L623 936.6L617 942.6L611 936.6ZM500 945L507 952L500 959L493 952ZM383 921.6L398 936.6L383 951.6L368 936.6ZM383 930.6L389 936.6L383 942.6L377 936.6ZM274 884.4L281 891.4L274 898.4L267 891.4ZM180.4 804.6L195.4 819.6L180.4 834.6L165.4 819.6ZM180.4 813.6L186.4 819.6L180.4 825.6L174.4 819.6ZM108.6 719L115.6 726L108.6 733L101.6 726ZM63.4 602L78.4 617L63.4 632L48.4 617ZM63.4 611L69.4 617L63.4 623L57.4 617ZM48 493L55 500L48 507L41 500ZM63.4 368L78.4 383L63.4 398L48.4 383ZM63.4 377L69.4 383L63.4 389L57.4 383ZM108.6 267L115.6 274L108.6 281L101.6 274ZM180.4 165.4L195.4 180.4L180.4 195.4L165.4 180.4ZM180.4 174.4L186.4 180.4L180.4 186.4L174.4 180.4ZM274 101.6L281 108.6L274 115.6L267 108.6ZM383 48.4L398 63.4L383 78.4L368 63.4ZM383 57.4L389 63.4L383 69.4L377 63.4ZM500 41L507 48L500 55L493 48ZM617 48.4L632 63.4L617 78.4L602 63.4ZM617 57.4L623 63.4L617 69.4L611 63.4ZM726 101.6L733 108.6L726 115.6L719 108.6ZM819.6 165.4L834.6 180.4L819.6 195.4L804.6 180.4ZM819.6 174.4L825.6 180.4L819.6 186.4L813.6 180.4ZM891.4 267L898.4 274L891.4 281L884.4 274ZM936.6 368L951.6 383L936.6 398L921.6 383ZM936.6 377L942.6 383L936.6 389L930.6 383Z"/>
       </svg>
       <i className="orb" />
-      <svg className="daun d1" viewBox="-300 -460 600 500">
-        <use href="#daun" transform="rotate(-38)"/>
-        <use href="#daun" transform="rotate(30)"/>
-        <use href="#daun" transform="rotate(-4)"/>
-      </svg>
-      <svg className="daun d2" viewBox="-300 -460 600 500">
-        <use href="#daun" transform="rotate(38)"/>
-        <use href="#daun" transform="rotate(-30)"/>
-        <use href="#daun" transform="rotate(4)"/>
-      </svg>
+      {LEAVES.map(([side, angles]) =>
+        angles.map((angle) => (
+          <svg key={side + angle} className={`daun ${side}`} viewBox="-300 -460 600 500">
+            <use href="#daun" transform={`rotate(${angle})`} />
+          </svg>
+        )),
+      )}
       <Dragon className="n1" />
       <Dragon className="n2" phase={2.4} />
       {CLOUDS.map((n) => (

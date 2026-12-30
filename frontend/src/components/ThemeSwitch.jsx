@@ -11,7 +11,7 @@ const THEMES = [
   ["", "Auto", "M3 5h18v11H3zM9 20h6M12 16v4"],
 ];
 
-export default function ThemeSwitch({ showLabels = false }) {
+export default function ThemeSwitch() {
   const theme = useTheme();
   return (
     <div className="theme-switch" role="group" aria-label="Mode tampilan">
@@ -25,7 +25,6 @@ export default function ThemeSwitch({ showLabels = false }) {
           onClick={() => setTheme(value)}
         >
           <Icon path={icon} />
-          {showLabels && label}
         </button>
       ))}
     </div>

@@ -203,6 +203,7 @@
   width: clamp(280px, 38vw, 560px);
   aspect-ratio: 1.2;
   bottom: -7vh;
+  transform-origin: 50% 92%; /* pangkal daun */
 }
 
 .d1 {
@@ -271,21 +272,4 @@ body:has(.app) .awan-2 {
   .awan-8 {
     display: none;
   }
-}
-
-/* Awan hanya hanyut di halaman masuk. Di halaman lain ada banyak panel kaca, dan setiap gerakan di
-   belakangnya membuat browser menghitung ulang buramnya, jadi yang bergerak cukup naganya. */
-@keyframes hanyut {
-  to {
-    transform: translateX(26px);
-  }
-}
-
-body:has(.door) .awan {
-  animation: hanyut 9s ease-in-out infinite alternate;
-}
-
-body:has(.door) .awan:nth-of-type(even) {
-  animation-duration: 13s;
-  animation-direction: alternate-reverse;
 }

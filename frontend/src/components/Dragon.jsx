@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { reducedMotion } from "../lib/motion";
 import { useTheme } from "../lib/theme";
+import { onFrame } from "../lib/ticker";
 
 // Ukuran gambar asli. PAD adalah ruang kiri dan kanan untuk ayunan badan dan kumis.
 const PAD = 30;
@@ -13,13 +13,12 @@ const HEAD_SCALE = 1.12;
 const WHISKER = { x: 60, y: -4 };
 const EYE = { x: 8, y: -11, radius: 8.5 };
 
-const FRAME_MS = 1000 / 30; // Gerakannya pelan, jadi 30 gambar per detik sudah halus dan lebih hemat.
 const MAX_PIXEL_RATIO = 1.5;
 const STRIP = 2;
 const BLINK_EVERY = 5.2;
 const BLINK_LENGTH = 0.22;
 
-const wave = (y, time) => 15 * Math.sin(y / 125 - time * 1.05);
+const wave = (y, time) => 22 * Math.sin(y / 125 - time * 1.5);
 const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // Membaca bentuk dan warna dari <g id="naga"> di Sky.jsx, sesuai tema yang sedang aktif.
@@ -77,10 +76,10 @@ function eyelid(time) {
 }
 
 function drawHead(context, shapes, scale, time) {
-  const bob = 3 * Math.sin(time * 0.9);
+  const bob = 6 * Math.sin(time * 1.2);
   context.setTransform(scale, 0, 0, scale, (PAD + wave(NECK.y, time)) * scale, 0);
   context.translate(NECK.x, NECK.y + bob);
-  context.rotate(radians(HEAD_ANGLE + 5 * Math.sin(time * 0.9 + 0.8)));
+  context.rotate(radians(HEAD_ANGLE + 8 * Math.sin(time * 1.2 + 0.8)));
   context.scale(HEAD_SCALE, HEAD_SCALE);
 
   for (const shape of shapes) {
@@ -88,7 +87,7 @@ function drawHead(context, shapes, scale, time) {
     context.save();
     if (shape.isWhisker) {
       context.translate(WHISKER.x, WHISKER.y);
-      context.rotate(radians(8 * Math.sin(time * 1.7)));
+      context.rotate(radians(12 * Math.sin(time * 2.4)));
       context.translate(-WHISKER.x, -WHISKER.y);
     }
     paint(context, shape);
@@ -128,24 +127,15 @@ export default function Dragon({ className, phase = 0 }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
-    const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let shapes;
     let body;
-    let request;
-    let last = 0;
 
-    const draw = (now) => drawFrame(canvas, body, shapes, now / 1000 + phase);
-
-    function animate(now) {
-      request = requestAnimationFrame(animate);
-      if (now - last < FRAME_MS - 2) return;
-      last = now;
-      draw(now);
+    function draw(time) {
+      if (body) drawFrame(canvas, body, shapes, time + phase);
     }
 
-    // Dijalankan ulang saat ukuran, tema, atau pilihan animasi perangkat berubah.
+    // Dijalankan ulang saat ukuran atau tema berubah.
     function prepare() {
-      cancelAnimationFrame(request);
       const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
       const height = Math.round(canvas.clientHeight * ratio);
       if (!height) return;
@@ -153,19 +143,17 @@ export default function Dragon({ className, phase = 0 }) {
       canvas.width = Math.round((height * WIDTH) / HEIGHT);
       shapes = readShapes();
       body = drawBodyImage(shapes, canvas, height / HEIGHT);
-      draw(performance.now());
-      if (!reducedMotion()) request = requestAnimationFrame(animate);
+      draw(performance.now() / 1000);
     }
 
     const observer = new ResizeObserver(prepare);
     observer.observe(canvas);
     darkMode.addEventListener("change", prepare);
-    lessMotion.addEventListener("change", prepare);
+    const stop = onFrame(draw);
     return () => {
-      cancelAnimationFrame(request);
+      stop();
       observer.disconnect();
       darkMode.removeEventListener("change", prepare);
-      lessMotion.removeEventListener("change", prepare);
     };
   }, [theme, phase]);
 
