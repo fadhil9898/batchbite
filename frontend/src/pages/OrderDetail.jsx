@@ -8,6 +8,7 @@ import { Card, Empty, Loadable, PageHeader, Stat, Tag } from "../components/ui";
 import { useSession } from "../lib/contexts";
 import { formatDate, formatNumber, formatRupiah, orderNumber } from "../lib/format";
 import {
+  isApproved,
   isCancelled,
   ORDER_STATUS,
   outstanding,
@@ -18,7 +19,7 @@ import {
   PROOF_STATUS,
   rejectedProof,
 } from "../lib/orders";
-import { useApi } from "../lib/useApi";
+import { ORDER_REFRESH, useApi } from "../lib/useApi";
 
 const NEXT_STATUS = {
   BARU: { status: "DIPRODUKSI", label: "Mulai produksi" },
@@ -113,6 +114,7 @@ function OrderActions({ order, onOpen, onRequestPayment }) {
   const canPay = outstanding(order) > 0 && !pending;
   const next = NEXT_STATUS[order.status];
   const hasPayment = order.paidAmount > 0;
+  const needsApproval = order.status === "BARU" && !isAdmin && !isApproved(order);
   return (
     <>
       <div className="row">
@@ -131,7 +133,7 @@ function OrderActions({ order, onOpen, onRequestPayment }) {
             {rejectedProof(order) ? "Minta bayar ulang" : "Minta pembayaran"}
           </button>
         )}
-        {next && (
+        {next && !needsApproval && (
           <button type="button" className="button" onClick={() => onOpen({ type: "status", status: next.status })}>
             {next.label}
           </button>
@@ -155,6 +157,12 @@ function OrderActions({ order, onOpen, onRequestPayment }) {
         )}
       </div>
       {pending && !isAdmin && <small>Bukti bayar dari pelanggan menunggu diperiksa Admin.</small>}
+      {needsApproval && (
+        <small>
+          Produksi bisa dimulai setelah Admin menerima bukti bayar. Untuk pesanan tanpa bukti bayar, minta Admin yang
+          memulai.
+        </small>
+      )}
       {next && hasPayment && (
         <small>Pesanan yang sudah dibayar baru bisa dibatalkan setelah Admin membatalkan pembayarannya.</small>
       )}
@@ -165,7 +173,7 @@ function OrderActions({ order, onOpen, onRequestPayment }) {
 export default function OrderDetail({ id }) {
   const { isAdmin, notify } = useSession();
   const [dialog, setDialog] = useState(null);
-  const request = useApi([`/api/orders/${encodeURIComponent(id)}`]);
+  const request = useApi([`/api/orders/${encodeURIComponent(id)}`], ORDER_REFRESH);
   const current = request.data?.[0];
 
   const close = () => setDialog(null);
