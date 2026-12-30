@@ -1,6 +1,7 @@
 // Kaca asli membelokkan gambar di belakangnya, terutama di tepi. Efek itu dibuat dengan
-// filter SVG (feDisplacementMap) yang ukurannya mengikuti tiap panel. Baru browser berbasis
-// Chromium yang mendukungnya di backdrop-filter; browser lain tetap mendapat kaca bening biasa.
+// filter SVG (feDisplacementMap) yang ukurannya mengikuti tiap panel. Hanya dipakai di Chrome
+// untuk Mac: Safari dan Firefox tidak mendukungnya, dan di sebagian laptop Windows kacanya
+// berkedip saat cursor lewat. Perangkat lain tetap mendapat kaca bening biasa.
 const PANELS =
   ".card, .stat, .hero, .customer-header, .sidebar, .tabs, .topbar .brand, .topbar .theme-switch, .door > .theme-switch, .door-form, .account-bar, .pill";
 const SVG = "http://www.w3.org/2000/svg";
@@ -64,9 +65,9 @@ function makeFilter(id, width, height, radius) {
 }
 
 export function startLenses() {
-  const chromium = /Chrome\//.test(navigator.userAgent);
+  const chromeOnMac = /Chrome\//.test(navigator.userAgent) && navigator.platform.startsWith("Mac");
   const plain = window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
-  if (!chromium || plain) return;
+  if (!chromeOnMac || plain) return;
 
   const svg = element("svg", { width: 0, height: 0, "aria-hidden": true, style: "position:absolute" });
   document.body.append(svg);

@@ -318,8 +318,10 @@ dialog {
   box-shadow: var(--knob);
 }
 
-.button:hover {
-  filter: brightness(1.05);
+/* Tanpa filter atau transform: di sebagian laptop, keduanya membuat kaca di sekitarnya berkedip */
+.button:hover:not(:focus-visible) {
+  outline: 2px solid light-dark(#12210c2e, #ffffff4d);
+  outline-offset: -2px;
 }
 
 .button.primary,
@@ -461,6 +463,7 @@ select option {
 }
 
 .stat {
+  container-type: inline-size;
   border-radius: 24px;
   padding: 18px 20px;
   display: grid;
@@ -486,7 +489,8 @@ select option {
 }
 
 .stat b {
-  font-size: 27px;
+  /* Mengecil di kartu sempit supaya angka jutaan tetap muat */
+  font-size: clamp(16px, 14cqi, 27px);
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -1277,7 +1281,7 @@ p a {
   }
 
   .stat b {
-    font-size: 22px;
+    font-size: clamp(14px, 13cqi, 22px);
   }
 
   .item {

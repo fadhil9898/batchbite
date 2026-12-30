@@ -71,7 +71,6 @@ main .notice {
 .tabs a {
   transition:
     transform 0.28s var(--spring),
-    filter 0.15s,
     background-color 0.2s;
 }
 
@@ -102,16 +101,6 @@ select {
 
 a.item:active .avatar {
   transform: scale(0.92);
-}
-
-@media (hover: hover) {
-  .button:hover:not(:active) {
-    transform: translateY(-1px);
-  }
-
-  a.item:hover .avatar {
-    transform: scale(1.08);
-  }
 }
 
 /* Tombol yang sedang mengirim */
