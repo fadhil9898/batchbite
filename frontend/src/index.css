@@ -862,9 +862,19 @@ body:has(.door) {
   overflow: hidden;
 }
 
+/* Saat keyboard HP terbuka, bagian yang tertutup keyboard harus tetap bisa dijangkau */
+.mengetik body:has(.door) {
+  overflow: auto;
+}
+
+.door-form input {
+  scroll-margin-block: 24px;
+}
+
 .door {
   position: relative;
-  height: 100dvh;
+  height: var(--layar, 100dvh);
+  container: door / size;
   overflow: hidden;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -1341,7 +1351,8 @@ p a {
   }
 }
 
-@media (max-width: 760px) and (max-height: 760px) {
+/* Memakai tinggi .door, bukan tinggi layar, supaya tidak ikut berubah saat keyboard terbuka */
+@container door (max-width: 760px) and (max-height: 760px) {
   .door-picture h1 {
     font-size: 27px;
   }
@@ -1373,7 +1384,7 @@ p a {
   }
 }
 
-@media (max-width: 760px) and (max-height: 600px) {
+@container door (max-width: 760px) and (max-height: 600px) {
   .door-form {
     padding: 14px 18px;
   }
@@ -1386,7 +1397,7 @@ p a {
 }
 
 /* HP dimiringkan atau layar sangat pendek: judulnya disembunyikan */
-@media (max-height: 520px) {
+@container door (max-height: 520px) {
   .door-picture .stack {
     display: none;
   }
