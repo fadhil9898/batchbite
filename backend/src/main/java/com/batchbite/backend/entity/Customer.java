@@ -2,6 +2,7 @@ package com.batchbite.backend.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
@@ -14,9 +15,11 @@ public class Customer {
     private Long id;
 
     @NotBlank(message = "Nama pelanggan wajib diisi")
+    @Size(max = 255, message = "Nama pelanggan maksimal 255 karakter")
     private String name;
 
     @NotBlank(message = "Kontak pelanggan wajib diisi")
+    @Size(max = 255, message = "Kontak pelanggan maksimal 255 karakter")
     private String contact;
 
     private boolean active = true;

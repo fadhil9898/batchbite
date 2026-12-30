@@ -32,6 +32,7 @@ Dokumentasi endpoint ada di [API.md](API.md).
 batchbite/
   backend/    Spring Boot (API dan akses database)
   frontend/   React (tampilan)
+  database/   Skrip data contoh
   API.md      Kontrak endpoint
 ```
 
@@ -76,6 +77,17 @@ batchbite/
 
 Saat pertama dijalankan, tabel dibuat otomatis, dan akun awal dibuat: `admin@batchbite.id` (ADMIN),
 `staf@batchbite.id` (STAFF), dan `pelanggan@batchbite.id` (PELANGGAN, kalau password-nya diisi), dengan password dari `application.properties`.
+
+### Mengisi data contoh (opsional)
+
+Setelah backend pernah dijalankan satu kali pada database baru, isi produk, bahan baku, pelanggan, periode,
+pesanan, dan pembayaran contoh dari folder utama repo:
+
+```
+mysql -u root -p batchbite < database/data-contoh.sql
+```
+
+Jalankan satu kali saja. Password akun tidak ada di skrip ini karena berasal dari `application.properties`.
 
 ## Menjalankan frontend
 
@@ -136,8 +148,7 @@ bukti bayarnya sendiri (`/api/me`), jadi tidak ada di tabel ini.
 | Menambah dan mengubah produk (harga), bahan baku, pelanggan, periode PO | ya | tidak |
 | Membatalkan pembayaran | ya | tidak |
 | Melihat bukti bayar dan membuat kode bayar ulang | ya | ya |
-| Menerima atau menolak bukti bayar lewat API `/api/proofs` | ya | ya |
-| Menerima atau menolak bukti bayar dari layar rincian pesanan sekarang | ya | tidak |
+| Menerima atau menolak bukti bayar | ya | tidak |
 
 Aksi yang tidak diizinkan dijawab backend dengan status 403. Aturan ini dijaga di backend,
 bukan hanya dengan menyembunyikan tombol di tampilan.

@@ -150,9 +150,9 @@ Objek produk:
 
 | Field | Tipe | Aturan |
 |---|---|---|
-| `name` | string | wajib |
+| `name` | string | wajib, maksimal 255 karakter |
 | `price` | angka | wajib, tidak boleh negatif |
-| `unit` | string | wajib, bawaan `potong` |
+| `unit` | string | wajib, bawaan `potong`, maksimal 255 karakter |
 | `active` | boolean | bawaan `true` |
 
 ### `GET /api/products`
@@ -192,8 +192,8 @@ Objek bahan baku:
 
 | Field | Tipe | Aturan |
 |---|---|---|
-| `name` | string | wajib |
-| `unit` | string | wajib (kg, liter, pcs, dan sebagainya) |
+| `name` | string | wajib, maksimal 255 karakter |
+| `unit` | string | wajib (kg, liter, pcs, dan sebagainya), maksimal 255 karakter |
 | `minStock` | angka | wajib, tidak boleh negatif. Batas stok menipis |
 | `stockBalance` | angka | **hanya baca**. Saldo stok, lihat catatan di bawah |
 | `active` | boolean | bawaan `true` |
@@ -319,8 +319,8 @@ Objek pelanggan:
 
 | Field | Tipe | Aturan |
 |---|---|---|
-| `name` | string | wajib |
-| `contact` | string | wajib |
+| `name` | string | wajib, maksimal 255 karakter |
+| `contact` | string | wajib, maksimal 255 karakter |
 | `active` | boolean | bawaan `true` |
 
 ### `GET /api/customers`
@@ -396,7 +396,7 @@ Request untuk `POST` dan `PUT` (objek lengkap):
 | `note` | string | opsional, maksimal 255 karakter |
 | `items` | array | wajib, minimal 1 produk |
 | `items[].productId` | angka | wajib, produk harus ada dan aktif (untuk produk yang baru ditambahkan) |
-| `items[].quantity` | angka | wajib, 1 sampai 100000 |
+| `items[].quantity` | angka | wajib, bilangan bulat 1 sampai 100000. Pecahan seperti `2.5` ditolak 400 |
 
 Respons (satu pesanan):
 

@@ -3,6 +3,7 @@ package com.batchbite.backend.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 @Table(name = "products")
 public class Product {
     @NotBlank(message = "Nama produk wajib diisi")
+    @Size(max = 255, message = "Nama produk maksimal 255 karakter")
     private String name;
 
     @NotNull(message = "Harga wajib diisi")
@@ -19,6 +21,7 @@ public class Product {
     private BigDecimal price;
 
     @NotBlank(message = "Satuan produk wajib diisi")
+    @Size(max = 255, message = "Satuan produk maksimal 255 karakter")
     private String unit = "potong";
 
     private boolean active = true;
