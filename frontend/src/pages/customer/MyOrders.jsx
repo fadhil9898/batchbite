@@ -1,7 +1,7 @@
 import { Card, Empty, Loadable, Tag } from "../../components/ui";
 import { formatDate, formatRupiah, orderNumber } from "../../lib/format";
 import { isCancelled, ORDER_STATUS, PAYMENT_LABELS, paymentState } from "../../lib/orders";
-import { useApi } from "../../lib/useApi";
+import { ORDER_REFRESH, useApi } from "../../lib/useApi";
 import { CustomerPage } from "./parts";
 
 function MyOrderRow({ order }) {
@@ -15,6 +15,12 @@ function MyOrderRow({ order }) {
           {order.items.map((item) => `${item.productName} x${item.quantity}`).join(", ")}
           <br />
           {order.periodName} · {formatDate(order.createdAt)}
+          {isCancelled(order) && (
+            <>
+              <br />
+              Pesanan dibatalkan, tidak perlu dibayar.
+            </>
+          )}
         </small>
       </span>
       <span className="item-side">
@@ -27,7 +33,7 @@ function MyOrderRow({ order }) {
 }
 
 export default function MyOrders() {
-  const request = useApi(["/api/me/orders"]);
+  const request = useApi(["/api/me/orders"], ORDER_REFRESH);
 
   return (
     <CustomerPage title="Pesanan saya" subtitle="Status pesanan dan pembayaran Anda">

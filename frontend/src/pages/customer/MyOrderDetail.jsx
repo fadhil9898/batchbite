@@ -14,11 +14,11 @@ import {
   paymentState,
   PROOF_STATUS,
 } from "../../lib/orders";
-import { useApi } from "../../lib/useApi";
+import { ORDER_REFRESH, useApi } from "../../lib/useApi";
 import { checkNumber, hasErrors, required } from "../../lib/validation";
 import { CustomerForm, CustomerPage, PhotoField, Qris } from "./parts";
 
-function PaymentForm({ order, onSent }) {
+function PaymentForm({ order, onSent, onFailed }) {
   const [amount, setAmount] = useState(String(order.remainingAmount));
   const [photo, setPhoto] = useState(null);
   const half = Math.ceil(order.remainingAmount / 2);
@@ -32,7 +32,13 @@ function PaymentForm({ order, onSent }) {
     if (!photo) errors.photo = "Unggah foto bukti bayar.";
     if (hasErrors(errors)) return errors;
 
-    await sendProof(order.id, { amount: values.amount, note: values.note.trim() }, photo.blob);
+    try {
+      await sendProof(order.id, { amount: values.amount, note: values.note.trim() }, photo.blob);
+    } catch (error) {
+      // Mungkin pesanannya baru saja dibatalkan atau dilunasi, jadi tampilkan keadaan terbarunya.
+      if (error.status === 400) onFailed();
+      throw error;
+    }
     onSent();
   }
 
@@ -96,6 +102,17 @@ function ProofDialog({ proof, onClose }) {
       <ProofPhoto path={`/api/me/proofs/${proof.id}/image`} />
       <small>Dikirim {formatDate(proof.createdAt)}. Ketuk foto untuk memperbesar.</small>
     </FormDialog>
+  );
+}
+
+function CancelledNotice({ proofs }) {
+  const reason = proofs[0]?.rejectReason;
+  return (
+    <div className="notice red" role="status">
+      <b>Pesanan ini sudah dibatalkan.</b> Anda tidak perlu membayar.
+      {reason && ` Bukti bayar terakhir ditolak: ${reason}.`} Kalau uang sudah terkirim atau ada pertanyaan, hubungi
+      Cireng 94 Naga.
+    </div>
   );
 }
 
@@ -186,7 +203,7 @@ function History({ order, proofs, onView }) {
   );
 }
 
-function Detail({ order, proofs, onChanged }) {
+function Detail({ order, proofs, onChanged, onRefresh }) {
   const [dialog, setDialog] = useState(null);
   const waiting = proofs.some((proof) => proof.status === "MENUNGGU");
   const canPay = outstanding(order) > 0 && !waiting;
@@ -200,6 +217,7 @@ function Detail({ order, proofs, onChanged }) {
 
   return (
     <>
+      {isCancelled(order) && <CancelledNotice proofs={proofs} />}
       {waiting && <div className="notice amber">Bukti bayar Anda sedang diperiksa.</div>}
       {rejected && (
         <div className="notice red">
@@ -207,7 +225,13 @@ function Detail({ order, proofs, onChanged }) {
         </div>
       )}
       <Summary order={order} />
-      {canPay && <PaymentForm order={order} onSent={() => saved("Bukti bayar terkirim. Kami akan memeriksanya.")} />}
+      {canPay && (
+        <PaymentForm
+          order={order}
+          onSent={() => saved("Bukti bayar terkirim. Kami akan memeriksanya.")}
+          onFailed={onRefresh}
+        />
+      )}
       <History order={order} proofs={proofs} onView={(proof) => setDialog({ proof })} />
       {canCancel && (
         <button type="button" className="button danger" onClick={() => setDialog({ cancel: true })}>
@@ -223,7 +247,7 @@ function Detail({ order, proofs, onChanged }) {
 // API tidak punya GET satu pesanan untuk pelanggan, jadi dicari dari daftarnya.
 export default function MyOrderDetail({ id }) {
   const { notify } = useSession();
-  const request = useApi(["/api/me/orders"]);
+  const request = useApi(["/api/me/orders"], ORDER_REFRESH);
 
   function changed(message) {
     notify(message);
@@ -236,7 +260,7 @@ export default function MyOrderDetail({ id }) {
         {([list]) => {
           const found = list.find(({ order }) => String(order.id) === id);
           return found ? (
-            <Detail order={found.order} proofs={found.proofs} onChanged={changed} />
+            <Detail order={found.order} proofs={found.proofs} onChanged={changed} onRefresh={request.reload} />
           ) : (
             <Card>
               <Empty>Pesanan tidak ditemukan.</Empty>

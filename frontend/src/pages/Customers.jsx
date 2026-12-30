@@ -12,6 +12,9 @@ import { contactDigits, hasErrors, required } from "../lib/validation";
 
 const PATH = "/api/customers";
 
+const newestFirst = (a, b) =>
+  (b.createdAt || "").localeCompare(a.createdAt || "") || b.id - a.id;
+
 function CustomerDialog({ customer, customers, onClose, onSaved }) {
   const { notify } = useSession();
 
@@ -75,7 +78,9 @@ export default function Customers() {
       <Loadable request={request}>
         {([list, orders]) => {
           const search = filters.search.trim().toLowerCase();
-          const shown = list.filter((c) => `${c.name} ${c.contact}`.toLowerCase().includes(search));
+          const shown = list
+            .filter((c) => `${c.name} ${c.contact}`.toLowerCase().includes(search))
+            .sort(newestFirst);
           return (
             <Card>
               <Field
@@ -100,6 +105,7 @@ export default function Customers() {
                         {formatNumber(own.length)} pesanan
                         <small>Sisa {formatRupiah(sumBy(own, outstanding))}</small>
                         {!customer.active && <Tag tone="red">Nonaktif</Tag>}
+                        {!customer.active && !isAdmin && <small>Diaktifkan lewat Admin</small>}
                       </span>
                       <span className="row">
                         <button type="button" className="button small" onClick={() => openHistory(customer)}>

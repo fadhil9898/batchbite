@@ -20,6 +20,10 @@ export function rejectedProof(order) {
   return order.payments.some((p) => p.active && p.paidAt > last.reviewedAt) ? undefined : last;
 }
 
+// Staf baru boleh memulai produksi setelah Admin menerima bukti bayar dan uangnya masih tercatat.
+export const isApproved = (order) =>
+  order.paidAmount > 0 && order.proofs.some((proof) => proof.status === "DITERIMA");
+
 export function paymentState(order) {
   if (order.paymentStatus === "LUNAS") return "LUNAS";
   if (pendingProof(order)) return "MENUNGGU_VERIFIKASI";
