@@ -15,7 +15,7 @@ export default function Login({ notice, onLogin }) {
     if (loading) return;
 
     if (!username.trim() || !password) {
-      setError("Username dan password wajib diisi.");
+      setError("Email dan password wajib diisi.");
       return;
     }
 
@@ -24,6 +24,11 @@ export default function Login({ notice, onLogin }) {
 
     try {
       const data = await login(username.trim(), password);
+      if (data.role === "PELANGGAN") {
+              setError("Akun pelanggan tidak bisa masuk ke panel ini. Untuk memesan, buka halaman pelanggan.");
+              setLoading(false);
+              return;
+            }
       const user = { username: data.username, role: data.role };
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(user));
@@ -48,11 +53,11 @@ export default function Login({ notice, onLogin }) {
         <h2>Masuk ke BatchBite</h2>
         <form className="stack" onSubmit={submit} noValidate>
           <Field
-            label="Username"
-            name="username"
-            autoComplete="username"
+            label="Email"
+            name="Email"
+            autoComplete="Email"
             autoCapitalize="none"
-            value={username}
+            value={Email}
             onChange={(e) => setUsername(e.target.value)}
           />
           <Field

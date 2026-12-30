@@ -1,0 +1,42 @@
+$kind: collection
+description: Isi variabel adminPassword dan staffPassword di tab Variables, lalu jalankan berurutan lewat Run collection.
+variables:
+  - key: baseUrl
+    value: http://localhost:8080
+    disabled: false
+  - key: adminPassword
+    value: ""
+    disabled: false
+  - key: staffPassword
+    value: ""
+    disabled: false
+  - key: run
+    value: ""
+    disabled: false
+  - key: tokenAdmin
+    secret: true
+    disabled: false
+  - key: tokenStaff
+    value: ""
+    disabled: false
+  - key: tokenA
+    value: ""
+    disabled: false
+  - key: tokenB
+    value: ""
+    disabled: false
+  - key: productId
+    value: ""
+    disabled: false
+  - key: periodId
+    value: ""
+    disabled: false
+  - key: orderId
+    value: ""
+    disabled: false
+  - key: orderId2
+    value: ""
+    disabled: false
+  - key: proofId
+    value: ""
+    disabled: false

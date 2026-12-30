@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/me/orders/{{orderId2}}/cancel"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenA}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('DIBATALKAN', () => pm.expect(d.order.status).to.eql('DIBATALKAN'));
+    language: text/javascript
+order: 35000

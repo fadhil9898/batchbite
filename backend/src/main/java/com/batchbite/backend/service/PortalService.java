@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
@@ -69,6 +70,8 @@ public class PortalService {
         Long periodId = in.periodId() != null
                 ? in.periodId()
                 : newestOpenPeriodId();
+
+        requireWithinDates(periodId);
 
         OrderResponse created = orderService.create(
                 new OrderRequest(
@@ -173,12 +176,23 @@ public class PortalService {
     }
 
     private Long newestOpenPeriodId() {
+        LocalDate today = LocalDate.now();
         return periods.findAll().stream()
                 .filter(p -> p.getStatus() == PeriodStatus.OPEN)
+                .filter(p -> !today.isBefore(p.getOpenDate()) && !today.isAfter(p.getCloseDate()))
                 .map(PoPeriod::getId)
                 .max(Long::compare)
                 .orElseThrow(() -> new BusinessException(
                         "Belum ada periode pemesanan yang dibuka"
                 ));
+    }
+
+    private void requireWithinDates(Long periodId) {
+        PoPeriod p = periods.findById(periodId)
+                .orElseThrow(() -> new NotFoundException("Periode PO tidak ditemukan"));
+        LocalDate today = LocalDate.now();
+        if (today.isBefore(p.getOpenDate()) || today.isAfter(p.getCloseDate())) {
+            throw new BusinessException("Pemesanan periode ini sudah ditutup");
+        }
     }
 }

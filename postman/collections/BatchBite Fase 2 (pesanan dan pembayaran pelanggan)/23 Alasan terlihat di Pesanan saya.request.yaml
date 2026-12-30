@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/me/orders"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenA}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('Alasan penolakan', () => pm.expect(d[0].proofs[0].rejectReason).to.eql('Foto buram'));
+      pm.test('Belum dihitung sebagai bayar', () => pm.expect(d[0].order.paidAmount).to.eql(0));
+    language: text/javascript
+order: 23000

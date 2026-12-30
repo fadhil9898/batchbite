@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/public/products"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('Produk uji tampil', () => pm.expect(d.map(p => p.id)).to.include(pm.collectionVariables.get('productId')));
+    language: text/javascript
+order: 7000

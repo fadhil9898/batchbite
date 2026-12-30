@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "[CONTOH] Cireng {{run}}",
+      "price": 2000,
+      "unit": "potong"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenAdmin}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.collectionVariables.set('productId', d.id);
+    language: text/javascript
+order: 5000

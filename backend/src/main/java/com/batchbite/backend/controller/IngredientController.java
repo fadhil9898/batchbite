@@ -1,9 +1,9 @@
 package com.batchbite.backend.controller;
 
 import com.batchbite.backend.entity.Ingredient;
+import com.batchbite.backend.exception.NotFoundException;
 import com.batchbite.backend.repository.IngredientRepository;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -37,17 +37,13 @@ public class IngredientController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Ingredient> update(
-            @PathVariable Long id,
-            @Valid @RequestBody Ingredient in
-    ) {
-        return repo.findById(id).map(ingredient -> {
-            ingredient.setName(in.getName());
-            ingredient.setUnit(in.getUnit());
-            ingredient.setMinStock(in.getMinStock());
-            ingredient.setActive(in.isActive());
-
-            return ResponseEntity.ok(repo.save(ingredient));
-        }).orElse(ResponseEntity.notFound().build());
+    public Ingredient update(@PathVariable Long id, @Valid @RequestBody Ingredient in) {
+        Ingredient ingredient = repo.findById(id)
+                .orElseThrow(() -> new NotFoundException("Bahan baku tidak ditemukan"));
+        ingredient.setName(in.getName());
+        ingredient.setUnit(in.getUnit());
+        ingredient.setMinStock(in.getMinStock());
+        ingredient.setActive(in.isActive());
+        return repo.save(ingredient);
     }
 }

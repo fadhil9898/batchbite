@@ -10,9 +10,10 @@ Dokumen kontrak endpoint untuk tim frontend. Diperbarui setiap ada endpoint baru
 
 ### Autentikasi
 Semua endpoint **kecuali** `/api/ping`, `/api/auth/login`, `/api/auth/register`, dan `/api/public/**` memerlukan token.
+
 Kirim di header:
 
-```
+```http
 Authorization: Bearer <token>
 ```
 
@@ -40,9 +41,11 @@ Body berisi pesan per field, ditambah `message` yang berisi pesan pertama. Tampi
 ```
 
 Error format JSON yang rusak: `{ "message": "Format data tidak valid" }`.
+
 Parameter query yang salah tipe atau nilai (misalnya `periodId=abc`, `from=abc`, `status=XYZ`): `{ "message": "Parameter tidak valid" }`.
 
 Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `message`:
+
 ```json
 { "message": "Periode PO sudah ditutup" }
 ```
@@ -51,16 +54,15 @@ Pelanggaran aturan bisnis (misalnya periode PO sudah ditutup) hanya berisi `mess
 
 Body tidak berisi `message` (hanya `status`, `error`, dan `path`), jadi frontend menampilkan teksnya sendiri.
 
-Izin dicek **sebelum** validasi dan sebelum data dicari. Jadi `STAFF` yang memanggil endpoint
-khusus `ADMIN` selalu mendapat 403, bukan 400 atau 404, apa pun isi permintaannya.
+Izin dicek **sebelum** validasi dan sebelum data dicari. Jadi `STAFF` yang memanggil endpoint khusus `ADMIN` selalu mendapat 403, bukan 400 atau 404, apa pun isi permintaannya.
 
 ### Penonaktifan, bukan penghapusan
 Tidak ada endpoint `DELETE`. Data dinonaktifkan dengan mengirim `active: false` lewat `PUT`.
+
 Pembayaran yang salah tidak dihapus, tetapi dibatalkan lewat endpoint khusus (lihat bagian Pembayaran).
 
 ### Aturan `PUT`
-Kirim **objek lengkap**. Field `active` yang tidak dikirim dianggap `true`, sehingga data nonaktif
-bisa aktif lagi tanpa sengaja. Field `id` dan `createdAt` diabaikan saat `PUT`.
+Kirim **objek lengkap**. Field `active` yang tidak dikirim dianggap `true`, sehingga data nonaktif bisa aktif lagi tanpa sengaja. Field `id` dan `createdAt` diabaikan saat `PUT`.
 
 ---
 
@@ -77,19 +79,23 @@ Tanpa token. Respons: teks `ok`.
 Tanpa token. `username` berisi **email** (huruf besar kecil tidak dibedakan).
 
 Request:
+
 ```json
 { "username": "admin@batchbite.id", "password": "passwordmu" }
 ```
+
 Validasi: `username` 3-50 karakter, `password` 8-72 karakter.
 
 Respons 200:
+
 ```json
 { "token": "eyJhbGciOi...", "username": "admin@batchbite.id", "role": "ADMIN", "name": "Admin 94 Naga" }
 ```
-`role` bernilai `ADMIN`, `STAFF`, atau `PELANGGAN`. Frontend memakainya untuk memilih tampilan,
-tetapi yang menjaga izin tetap backend.
+
+`role` bernilai `ADMIN`, `STAFF`, atau `PELANGGAN`. Frontend memakainya untuk memilih tampilan, tetapi yang menjaga izin tetap backend.
 
 Respons 401 (email atau password salah, atau akun nonaktif):
+
 ```json
 { "message": "Email atau password salah" }
 ```
@@ -100,6 +106,7 @@ Simpan `token` dan kirim di header `Authorization` untuk semua permintaan beriku
 Tanpa token. Pelanggan mendaftar sendiri dan langsung masuk.
 
 Request:
+
 ```json
 { "name": "Bima Satria", "email": "bima@contoh.id", "contact": "0855-5555-0104", "password": "Rahasia123" }
 ```
@@ -112,14 +119,16 @@ Request:
 | `password` | string | wajib, 8-72 karakter |
 
 Respons 200: sama dengan login, dengan `role` `PELANGGAN`. Data pelanggan ikut dibuat.
-400 jika email sudah terdaftar atau kontak sudah dipakai. Kontak yang sama **tidak** digabung otomatis,
-supaya orang lain tidak bisa melihat pesanan milik nomor itu.
+
+400 jika email sudah terdaftar atau kontak sudah dipakai. Kontak yang sama **tidak** digabung otomatis, supaya orang lain tidak bisa melihat pesanan milik nomor itu.
 
 ### `GET /api/auth/me`
 Semua peran. Respons 200:
+
 ```json
 { "username": "bima@contoh.id", "role": "PELANGGAN", "name": "Bima Satria" }
 ```
+
 Dipakai untuk mengecek token masih valid. 401 jika akun sudah nonaktif.
 
 ---
@@ -127,6 +136,7 @@ Dipakai untuk mengecek token masih valid. 401 jika akun sudah nonaktif.
 ## Produk (`/api/products`)
 
 Objek produk:
+
 ```json
 {
   "id": 1,
@@ -157,6 +167,7 @@ Respons 200: array produk.
 
 ### `PUT /api/products/{id}`
 **Hanya `ADMIN`.** Body: objek produk lengkap. Field yang diubah: `name`, `price`, `unit`, `active`.
+
 Respons 200: produk setelah diubah. 404 jika `id` tidak ada.
 
 > Mengubah `price` tidak mengubah pesanan yang sudah dibuat (harga di pesanan adalah snapshot).
@@ -166,6 +177,7 @@ Respons 200: produk setelah diubah. 404 jika `id` tidak ada.
 ## Bahan baku (`/api/ingredients`)
 
 Objek bahan baku:
+
 ```json
 {
   "id": 1,
@@ -186,9 +198,7 @@ Objek bahan baku:
 | `stockBalance` | angka | **hanya baca**. Saldo stok, lihat catatan di bawah |
 | `active` | boolean | bawaan `true` |
 
-> **`stockBalance` tidak bisa diubah lewat `POST` atau `PUT` bahan baku.** Saat `POST` selalu
-> dimulai dari 0, dan `PUT` mengabaikan field ini. Saldo hanya berubah lewat endpoint mutasi dan
-> penyesuaian stok (bagian "Stok bahan baku"), supaya setiap perubahan tercatat riwayatnya.
+> **`stockBalance` tidak bisa diubah lewat `POST` atau `PUT` bahan baku.** Saat `POST` selalu dimulai dari 0, dan `PUT` mengabaikan field ini. Saldo hanya berubah lewat endpoint mutasi dan penyesuaian stok (bagian "Stok bahan baku"), supaya setiap perubahan tercatat riwayatnya.
 
 ### `GET /api/ingredients`
 Semua yang login. Query dan respons sama seperti produk (`q`, `includeInactive`).
@@ -206,6 +216,7 @@ Semua yang login. Query dan respons sama seperti produk (`q`, `includeInactive`)
 Semua endpoint di bagian ini terbuka untuk `ADMIN` dan `STAFF`.
 
 Setiap perubahan saldo tercatat sebagai satu baris riwayat dengan bentuk yang sama:
+
 ```json
 {
   "id": 1,
@@ -231,6 +242,7 @@ Setiap perubahan saldo tercatat sebagai satu baris riwayat dengan bentuk yang sa
 Mencatat stok masuk atau keluar. Saldo (`stockBalance`) ikut berubah.
 
 Request:
+
 ```json
 { "type": "MASUK", "quantity": 10, "note": "beli awal" }
 ```
@@ -254,6 +266,7 @@ Ditolak 400 jika:
 Menyesuaikan saldo dengan **hasil hitung fisik**. Server menghitung selisihnya sendiri.
 
 Request:
+
 ```json
 { "countedBalance": 8, "reason": "hitung fisik, tumpah" }
 ```
@@ -263,8 +276,7 @@ Request:
 | `countedBalance` | angka | wajib, tidak boleh negatif, maksimal 2 angka di belakang koma. Saldo hasil hitung fisik |
 | `reason` | string | wajib (tidak boleh kosong atau spasi saja), maksimal 255 karakter |
 
-Respons 200: satu baris riwayat dengan `type` `PENYESUAIAN`. Contoh: saldo sistem 10, `countedBalance` 8,
-maka `quantity` **-2**, `balanceAfter` 8, dan `note` berisi alasan.
+Respons 200: satu baris riwayat dengan `type` `PENYESUAIAN`. Contoh: saldo sistem 10, `countedBalance` 8, maka `quantity` **-2**, `balanceAfter` 8, dan `note` berisi alasan.
 
 Ditolak 400 jika:
 - `countedBalance` sama dengan saldo sistem (tidak ada yang perlu disesuaikan)
@@ -279,10 +291,12 @@ Query (opsional):
 - `type` : `MASUK`, `KELUAR`, atau `PENYESUAIAN`. Nilai lain menghasilkan 400
 
 Respons 200: array baris riwayat. 404 jika bahan baku tidak ada.
+
 Riwayat bahan baku yang sudah nonaktif tetap bisa dilihat.
 
 ### `GET /api/ingredients/low-stock`
 Bahan baku **aktif** yang `stockBalance` kurang dari atau sama dengan `minStock`, urut nama.
+
 Respons 200: array objek bahan baku (bentuk sama dengan `GET /api/ingredients`).
 
 > Bahan baku dengan `minStock` 0 dan saldo 0 ikut tampil, karena 0 kurang dari atau sama dengan 0.
@@ -292,6 +306,7 @@ Respons 200: array objek bahan baku (bentuk sama dengan `GET /api/ingredients`).
 ## Pelanggan (`/api/customers`)
 
 Objek pelanggan:
+
 ```json
 {
   "id": 1,
@@ -322,6 +337,7 @@ Semua yang login. Query dan respons sama seperti produk (`q`, `includeInactive`)
 ## Periode PO (`/api/po-periods`)
 
 Objek periode:
+
 ```json
 {
   "id": 1,
@@ -361,6 +377,7 @@ Semua yang login. Respons 200: satu periode, atau 404.
 Semua endpoint pesanan terbuka untuk `ADMIN` dan `STAFF`.
 
 Request untuk `POST` dan `PUT` (objek lengkap):
+
 ```json
 {
   "customerId": 1,
@@ -382,6 +399,7 @@ Request untuk `POST` dan `PUT` (objek lengkap):
 | `items[].quantity` | angka | wajib, 1 sampai 100000 |
 
 Respons (satu pesanan):
+
 ```json
 {
   "id": 1,
@@ -470,13 +488,16 @@ Respons 200: pesanan yang tersimpan, dengan status `BARU`.
 
 ### `PUT /api/orders/{id}`
 Mengubah pelanggan, periode, catatan, dan isi pesanan. **Hanya bisa saat status `BARU`**, selain itu 400.
+
 Ditolak 400 juga jika total baru lebih kecil dari pembayaran yang sudah masuk.
 
 ### `PUT /api/orders/{id}/status`
 Body:
+
 ```json
 { "status": "DIPRODUKSI" }
 ```
+
 Respons 200: pesanan setelah diubah. 400 jika perpindahan status tidak diizinkan.
 
 ### Aturan pesanan
@@ -497,14 +518,13 @@ Respons 200: pesanan setelah diubah. 400 jika perpindahan status tidak diizinkan
 
 ## Pembayaran (`/api/orders/{orderId}/payments`)
 
-Dua endpoint ini mengembalikan **pesanan lengkap** (bentuk sama dengan `GET /api/orders/{id}`),
-jadi total, sisa tagihan, dan riwayat pembayaran langsung terbarui. Tidak ada `GET` terpisah:
-daftar pembayaran ada di field `payments` pada pesanan.
+Dua endpoint ini mengembalikan **pesanan lengkap** (bentuk sama dengan `GET /api/orders/{id}`), jadi total, sisa tagihan, dan riwayat pembayaran langsung terbarui. Tidak ada `GET` terpisah: daftar pembayaran ada di field `payments` pada pesanan.
 
 ### `POST /api/orders/{orderId}/payments`
 Semua yang login (`ADMIN` dan `STAFF`).
 
 Request:
+
 ```json
 { "amount": 3000, "method": "TRANSFER", "note": "DP" }
 ```
@@ -524,19 +544,22 @@ Ditolak 400 jika:
 - masih ada bukti bayar pelanggan yang `MENUNGGU`, supaya uang yang sama tidak tercatat dua kali
 
 Pembayaran boleh dicatat saat pesanan `BARU`, `DIPRODUKSI`, atau `SELESAI`.
+
 Pesanan `SELESAI` yang masih punya sisa tagihan adalah piutang dan masih bisa dilunasi.
 
 ### `PUT /api/orders/{orderId}/payments/{paymentId}/cancel`
-**Hanya `ADMIN`.** Membatalkan pembayaran yang salah input. Pembayaran **tidak dihapus**: tetap muncul
-di `payments` dengan `active: false`, tetapi tidak dihitung di `paidAmount`.
+**Hanya `ADMIN`.** Membatalkan pembayaran yang salah input. Pembayaran **tidak dihapus**: tetap muncul di `payments` dengan `active: false`, tetapi tidak dihitung di `paidAmount`.
 
 Request:
+
 ```json
 { "reason": "salah input nominal" }
 ```
+
 `reason` wajib, maksimal 255 karakter.
 
 Respons 200: pesanan setelah pembayaran dibatalkan. 404 jika pesanan atau pembayaran tidak ada.
+
 400 jika pembayaran itu sudah dibatalkan.
 
 ### Jenis pembayaran (`type`)
@@ -545,8 +568,7 @@ Respons 200: pesanan setelah pembayaran dibatalkan. 404 jika pesanan atau pembay
 - `PELUNASAN`: pembayaran yang membuat sisa tagihan menjadi 0
 - `null`: pembayaran yang sudah dibatalkan
 
-Jenis dihitung ulang dari urutan pembayaran yang masih berlaku, jadi bisa berubah setelah
-ada pembayaran yang dibatalkan.
+Jenis dihitung ulang dari urutan pembayaran yang masih berlaku, jadi bisa berubah setelah ada pembayaran yang dibatalkan.
 
 ---
 
@@ -555,25 +577,27 @@ ada pembayaran yang dibatalkan.
 Dipakai rincian pesanan di frontend sekarang. Untuk alur akun pelanggan, lihat "Verifikasi bukti bayar". Daftarnya ada di field `proofs` pada pesanan.
 
 ### `GET /api/orders/{orderId}/payment-proofs/{proofId}/photo`
-Semua yang login. Respons 200: isi foto (`image/jpeg`, `image/png`, atau `image/webp`). Karena butuh header
-`Authorization`, foto tidak bisa langsung dipasang di `<img src>`. 404 jika bukti tidak ada.
+Semua yang login. Respons 200: isi foto (`image/jpeg`, `image/png`, atau `image/webp`). Karena butuh header `Authorization`, foto tidak bisa langsung dipasang di `<img src>`. 404 jika bukti tidak ada.
 
 ### `PUT /api/orders/{orderId}/payment-proofs/{proofId}/accept`
 **Hanya `ADMIN`.** Request: `{ "amount": 15000 }`, yaitu uang yang benar-benar masuk, tidak boleh melebihi sisa tagihan.
+
 Mencatat pembayaran `QRIS` dengan `paidAt` = waktu bukti dikirim, dan menghapus `repaymentCode`.
+
 Respons 200: pesanan lengkap. 400 jika bukti sudah diperiksa.
 
 ### `PUT /api/orders/{orderId}/payment-proofs/{proofId}/reject`
 **Hanya `ADMIN`.** Request:
+
 ```json
 { "reason": "Bukti tidak terbaca", "cancelOrder": false }
 ```
-`reason` wajib, maksimal 255 karakter. `cancelOrder` opsional: `true` membatalkan pesanan (hanya jika belum ada
-pembayaran dan pesanan belum `SELESAI`), selain itu `repaymentCode` dibuat. Respons 200: pesanan lengkap.
+
+`reason` wajib, maksimal 255 karakter. `cancelOrder` opsional: `true` membatalkan pesanan (hanya jika belum ada pembayaran dan pesanan belum `SELESAI`), selain itu `repaymentCode` dibuat. Respons 200: pesanan lengkap.
 
 ### `POST /api/orders/{orderId}/repayment-code`
-Semua yang login, tanpa body. Membuat `repaymentCode` untuk pesanan yang masih punya sisa tagihan, misalnya untuk
-melunasi uang muka. Kode yang sudah ada dipakai lagi. Respons 200: pesanan lengkap.
+Semua yang login, tanpa body. Membuat `repaymentCode` untuk pesanan yang masih punya sisa tagihan, misalnya untuk melunasi uang muka. Kode yang sudah ada dipakai lagi. Respons 200: pesanan lengkap.
+
 400 jika pesanan batal, lunas, atau punya bukti `MENUNGGU`.
 
 ---
@@ -584,12 +608,14 @@ Tanpa token. Dipakai halaman awal pelanggan.
 
 ### `GET /api/public/products`
 Produk **aktif** saja, urut nama. Respons 200:
+
 ```json
 [{ "id": 1, "name": "Cireng Original", "price": 10000, "unit": "porsi" }]
 ```
 
 ### `GET /api/public/periods`
 Periode berstatus **`OPEN`** saja, terbaru dulu. Array kosong berarti pemesanan sedang tutup. Respons 200:
+
 ```json
 [{ "id": 1, "name": "PO-241", "openDate": "2026-12-28", "closeDate": "2026-12-31" }]
 ```
@@ -599,16 +625,19 @@ Periode berstatus **`OPEN`** saja, terbaru dulu. Array kosong berarti pemesanan 
 ## Pesanan saya (`/api/me`)
 
 **Hanya `PELANGGAN`** (`ADMIN` dan `STAFF` mendapat 403). Pelanggan diambil dari akun yang login, bukan dari request.
+
 Pesanan atau bukti milik pelanggan lain selalu dijawab **404**.
 
 Bentuk respons pesanan:
+
 ```json
 { "order": { "id": 12, "status": "BARU", "...": "sama dengan objek pesanan" }, "proofs": [] }
 ```
-`order` sama dengan respons `GET /api/orders/{id}`. `proofs` berisi objek bukti di bawah, **terbaru dulu**
-(pakai yang ini, bukan `order.proofs` yang urut dari pertama).
+
+`order` sama dengan respons `GET /api/orders/{id}`. `proofs` berisi objek bukti di bawah, **terbaru dulu** (pakai yang ini, bukan `order.proofs` yang urut dari pertama).
 
 Objek bukti bayar:
+
 ```json
 {
   "id": 7,
@@ -623,17 +652,22 @@ Objek bukti bayar:
   "reviewedBy": null
 }
 ```
+
 `status`: `MENUNGGU`, `DITERIMA`, atau `DITOLAK` (alasannya di `rejectReason`).
 
 ### `GET /api/me/orders`
 Semua pesanan milik pelanggan yang login, terbaru dulu.
 
 ### `POST /api/me/orders`
+
 ```json
 { "periodId": 1, "note": "ambil sore", "items": [{ "productId": 1, "quantity": 2 }] }
 ```
-`periodId` **opsional**: kalau kosong, dipakai periode `OPEN` terbaru. Aturan `note` dan `items` sama dengan
-`POST /api/orders`, dan total tetap dihitung server. Respons 200: pesanan.
+
+`periodId` **opsional**: kalau kosong, dipakai periode `OPEN` terbaru. Aturan `note` dan `items` sama dengan `POST /api/orders`, dan total tetap dihitung server.
+
+Respons 200: pesanan.
+
 400 jika tidak ada periode yang dibuka, periode sudah ditutup, atau produk nonaktif.
 
 ### `PUT /api/me/orders/{id}/cancel`
@@ -649,6 +683,7 @@ Unggah bukti bayar, `multipart/form-data`:
 | `note` | opsional, maksimal 255 karakter |
 
 Respons 200: objek bukti berstatus `MENUNGGU`. Belum dihitung sebagai pembayaran sampai diterima petugas.
+
 400 jika masih ada bukti `MENUNGGU`, pesanan sudah lunas, atau pesanan dibatalkan.
 
 **Bayar ulang:** kalau bukti ditolak, unggah lagi lewat endpoint yang sama. Tidak perlu kode.
@@ -669,15 +704,21 @@ Terbaru dulu. Query opsional `status`: `MENUNGGU`, `DITERIMA`, atau `DITOLAK`. R
 Isi foto. 404 jika bukti atau fotonya tidak ada.
 
 ### `PUT /api/proofs/{id}/accept`
-Tanpa body. Mencatat pembayaran `QRIS` sebesar `amount` pada bukti, dengan aturan yang sama seperti
-`POST /api/orders/{orderId}/payments`. Respons 200: objek bukti berstatus `DITERIMA`.
-400 jika bukti sudah diperiksa atau nominalnya melebihi sisa tagihan. Kalau uang yang masuk berbeda dari
-nominal bukti, tolak dan minta pelanggan mengunggah nominal yang benar.
+**Hanya `ADMIN`.**
+
+Tanpa body. Mencatat pembayaran `QRIS` sebesar `amount` pada bukti, dengan aturan yang sama seperti `POST /api/orders/{orderId}/payments`.
+
+Respons 200: objek bukti berstatus `DITERIMA`.
+
+400 jika bukti sudah diperiksa atau nominalnya melebihi sisa tagihan. Kalau uang yang masuk berbeda dari nominal bukti, tolak dan minta pelanggan mengunggah nominal yang benar.
 
 ### `PUT /api/proofs/{id}/reject`
+**Hanya `ADMIN`.**
+
 ```json
 { "reason": "Foto buram" }
 ```
+
 `reason` wajib, maksimal 255 karakter. Respons 200: objek bukti berstatus `DITOLAK`. Pesanan tidak ikut dibatalkan.
 
 ---
@@ -687,6 +728,7 @@ nominal bukti, tolak dan minta pelanggan mengunggah nominal yang benar.
 Tanpa token. Alur lama yang masih dipakai frontend sampai halaman akun pelanggan (Fase 3) selesai.
 
 ### `GET /api/public/order-form`
+
 ```json
 {
   "open": true,
@@ -694,13 +736,12 @@ Tanpa token. Alur lama yang masih dipakai frontend sampai halaman akun pelanggan
   "products": [{ "id": 1, "name": "Cireng Original", "price": 10000, "unit": "porsi" }]
 }
 ```
-`open` bernilai `true` jika ada periode `OPEN` yang sedang berjalan hari ini. Berbeda dari input pesanan oleh Admin,
-halaman ini **tertutup otomatis** di luar `openDate` sampai `closeDate`. Jika `false`, `products` kosong dan `period`
-berisi periode berikutnya yang sudah dijadwalkan, atau `null`.
+
+`open` bernilai `true` jika ada periode `OPEN` yang sedang berjalan hari ini. Berbeda dari input pesanan oleh Admin, halaman ini **tertutup otomatis** di luar `openDate` sampai `closeDate`. Jika `false`, `products` kosong dan `period` berisi periode berikutnya yang sudah dijadwalkan, atau `null`.
 
 ### `POST /api/public/orders`
-`multipart/form-data` dengan dua bagian: `photo` (JPG, PNG, atau WebP, maksimal 5 MB) dan `data`
-(`Content-Type: application/json`):
+`multipart/form-data` dengan dua bagian: `photo` (JPG, PNG, atau WebP, maksimal 5 MB) dan `data` (`Content-Type: application/json`):
+
 ```json
 {
   "periodId": 1,
@@ -710,15 +751,17 @@ berisi periode berikutnya yang sudah dijadwalkan, atau `null`.
   "items": [{ "productId": 1, "quantity": 2 }]
 }
 ```
+
 - `downPayment` wajib. `true` = uang muka 50% (dibulatkan ke atas ke rupiah penuh), `false` = lunas.
-- Pelanggan dicari dari nomor kontak (`0812`, `+62 812` dianggap sama), dan dibuat kalau belum ada. Nama pelanggan
-  lama tidak diubah. Kalau nama yang diisi berbeda, `note` pesanan berisi "Dipesan atas nama ...".
+- Pelanggan dicari dari nomor kontak (`0812`, `+62 812` dianggap sama), dan dibuat kalau belum ada. Nama pelanggan lama tidak diubah. Kalau nama yang diisi berbeda, `note` pesanan berisi "Dipesan atas nama ...".
 
 Respons 200: `{ "orderId": 12, "totalAmount": 20000, "proofAmount": 10000 }`.
+
 400 jika periode tidak sedang dibuka, pelanggan nonaktif, atau data dan foto tidak valid.
 
 ### `POST /api/public/repayments/lookup`
 Request: `{ "code": "BU-0012-724M94", "contact": "0855-5555-0104" }`. Respons 200:
+
 ```json
 {
   "orderId": 12,
@@ -729,10 +772,12 @@ Request: `{ "code": "BU-0012-724M94", "contact": "0855-5555-0104" }`. Respons 20
   "rejectReason": "Bukti tidak terbaca"
 }
 ```
+
 400 jika kode dan kontak tidak cocok, pesanan batal atau lunas, atau bukti baru sedang diperiksa.
 
 ### `POST /api/public/repayments/proof`
 `multipart/form-data`: `photo`, dan `data` yang isinya sama dengan `lookup`. Nominal bukti = sisa tagihan.
+
 Respons 200 tanpa isi.
 
 ---
@@ -746,6 +791,7 @@ Query (opsional):
 - `periodId` : hanya pesanan di periode itu. Jika tidak dikirim, semua periode digabung
 
 Respons 200:
+
 ```json
 {
   "periodId": 1,
@@ -775,8 +821,7 @@ Respons 200:
 
 Aturan:
 - Pesanan `DIBATALKAN` tidak ikut dihitung.
-- Rekap per produk **apa adanya, tanpa konversi satuan**. Produk berstatuan `porsi` dan `potong`
-  tampil sebagai baris terpisah.
+- Rekap per produk **apa adanya, tanpa konversi satuan**. Produk berstatuan `porsi` dan `potong` tampil sebagai baris terpisah.
 - Urut nama produk. Jika `periodId` tidak dikirim, `periodId` dan `periodName` di respons bernilai `null`.
 - 404 jika `periodId` tidak ada, 400 jika bukan angka.
 
@@ -787,6 +832,7 @@ Aturan:
 Peran dibaca dari token saat login (`role`: `ADMIN`, `STAFF`, atau `PELANGGAN`).
 
 `PELANGGAN` hanya bisa membuka `/api/me/**`, `/api/auth/me`, dan endpoint publik. Endpoint lain menjawab 403.
+
 "Semua yang login" di dokumen ini berarti `ADMIN` dan `STAFF`.
 
 | Aksi | `ADMIN` | `STAFF` |
@@ -801,14 +847,13 @@ Peran dibaca dari token saat login (`role`: `ADMIN`, `STAFF`, atau `PELANGGAN`).
 | `POST` dan `PUT` periode PO | ya | **tidak** (403) |
 | Batalkan pembayaran | ya | **tidak** (403) |
 | Lihat foto bukti, buat kode bayar ulang | ya | ya |
-| Terima atau tolak bukti bayar lewat `/api/proofs` | ya | ya |
+| Terima atau tolak bukti bayar lewat `/api/proofs` | ya | **tidak** (403) |
 | Terima atau tolak bukti bayar lewat `/api/orders/.../payment-proofs` | ya | **tidak** (403) |
 
 Catatan:
 - `STAFF` tidak bisa menambah pelanggan baru. Saat menginput pesanan, `STAFF` hanya bisa memilih pelanggan yang sudah ada.
 - Izin dicek **sebelum** validasi dan pencarian data, jadi `STAFF` selalu mendapat 403 untuk aksi di atas.
-- Peran diambil dari token, bukan dicek ulang ke database tiap permintaan. Kalau peran sebuah akun
-  berubah, token lama tetap berlaku sampai kedaluwarsa.
+- Peran diambil dari token, bukan dicek ulang ke database tiap permintaan. Kalau peran sebuah akun berubah, token lama tetap berlaku sampai kedaluwarsa.
 - Menyembunyikan tombol di tampilan hanya kenyamanan. Pengaman yang sebenarnya adalah backend ini.
 
 Endpoint khusus pengujian peran (bukan untuk dipakai di tampilan):

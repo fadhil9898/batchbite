@@ -1,0 +1,24 @@
+$kind: http-request
+name: "36 Beres-beres: tutup periode uji"
+url: "{{baseUrl}}/api/po-periods/{{periodId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "[CONTOH] PO {{run}}",
+      "openDate": "2026-12-29",
+      "closeDate": "2027-01-31",
+      "status": "CLOSED"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenAdmin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 36000

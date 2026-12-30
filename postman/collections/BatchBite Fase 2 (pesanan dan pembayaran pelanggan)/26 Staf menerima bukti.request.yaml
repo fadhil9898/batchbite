@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/proofs/{{proofId}}/accept"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenStaff}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('DITERIMA', () => pm.expect(d.status).to.eql('DITERIMA'));
+    language: text/javascript
+order: 26000

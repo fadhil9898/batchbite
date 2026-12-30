@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{baseUrl}}/api/me/orders"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "note": "[CONTOH] uji Fase 2",
+      "items": [
+        {
+          "productId": {{productId}},
+          "quantity": 10
+        }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenA}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.collectionVariables.set('orderId', d.order.id);
+      pm.test('Total dihitung server', () => pm.expect(d.order.totalAmount).to.eql(20000));
+      pm.test('Periode OPEN terbaru', () => pm.expect(d.order.periodId).to.eql(pm.collectionVariables.get('periodId')));
+      pm.test('Pelanggan dari akun', () => pm.expect(d.order.customerName).to.eql('[CONTOH] Pelanggan A'));
+    language: text/javascript
+order: 10000

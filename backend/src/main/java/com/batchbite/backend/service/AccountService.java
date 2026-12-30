@@ -38,7 +38,7 @@ public class AccountService {
         // kontak yang sudah dipakai pelanggan lain ditolak, tidak digabung otomatis,
         // supaya orang lain tidak bisa melihat pesanan milik nomor itu
         String contact = in.contact().trim();
-        customerService.checkContact(contact, null);
+        customerService.checkContactPublic(contact);
 
         Customer customer = new Customer();
         customer.setName(in.name().trim());

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/orders/{{orderId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenStaff}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('Satu pembayaran', () => pm.expect(d.payments.length).to.eql(1));
+      pm.test('Metode QRIS', () => pm.expect(d.payments[0].method).to.eql('QRIS'));
+      pm.test('Terbayar 10000', () => pm.expect(d.paidAmount).to.eql(10000));
+      pm.test('Sisa 10000', () => pm.expect(d.remainingAmount).to.eql(10000));
+      pm.test('SEBAGIAN', () => pm.expect(d.paymentStatus).to.eql('SEBAGIAN'));
+    language: text/javascript
+order: 28000

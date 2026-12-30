@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/me/orders/{{orderId}}/proofs"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: amount
+      value: "10000"
+    - type: file
+      key: image
+      src:
+        - bukti-contoh.png
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenA}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 400', () => pm.response.to.have.status(400));
+      const d = pm.response.json();
+      pm.test('Pesan sesuai', () => pm.expect(d.message).to.eql("Masih ada bukti bayar yang menunggu verifikasi"));
+    language: text/javascript
+order: 16000

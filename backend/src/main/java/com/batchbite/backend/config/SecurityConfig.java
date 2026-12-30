@@ -37,18 +37,17 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .exceptionHandling(ex -> ex
+                        // 401: tanpa isi, frontend yang menampilkan pesannya
                         .authenticationEntryPoint((request, response, authException) ->
-                                response.sendError(
-                                        HttpServletResponse.SC_UNAUTHORIZED,
-                                        "Unauthorized"
-                                )
+                                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED)
                         )
-                        .accessDeniedHandler((request, response, accessDeniedException) ->
-                                response.sendError(
-                                        HttpServletResponse.SC_FORBIDDEN,
-                                        "Forbidden"
-                                )
-                        )
+                        // 403: isinya JSON { "message": ... } sesuai API.md
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write(
+                                    "{\"message\":\"Anda tidak punya izin untuk aksi ini\"}");
+                        })
                 )
                 .authorizeHttpRequests(a -> a
                         // Terbuka untuk siapa saja
@@ -101,6 +100,13 @@ public class SecurityConfig {
                                 "/api/orders/*/payment-proofs/*/reject"
                         ).hasRole("ADMIN")
 
+                        // Review bukti pembayaran lewat /api/proofs: hanya ADMIN (sama dengan endpoint lama)
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/proofs/*/accept",
+                                "/api/proofs/*/reject"
+                        ).hasRole("ADMIN")
+
                         // Endpoint lainnya: ADMIN dan STAFF
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "STAFF")
 
@@ -125,9 +131,9 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(List.of("http://localhost:5173"));
-        config.setAllowedMethods(List.of(
-                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
-        ));
+        config.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        );
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 

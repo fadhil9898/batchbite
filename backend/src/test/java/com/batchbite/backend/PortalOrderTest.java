@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "app.upload-dir=target/test-uploads")
 @AutoConfigureMockMvc
 @Transactional
-class PortalOrderTests {
+class PortalOrderTest {
 
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
     private static final RequestPostProcessor ADMIN = user("admin").roles("ADMIN");
@@ -104,7 +104,7 @@ class PortalOrderTests {
     }
 
     @Test
-    void staffAcceptsProofAndPaymentIsCountedOnce() throws Exception {
+    void adminAcceptsProofAndPaymentIsCountedOnce() throws Exception {
         SalesOrder order = ordered();
         upload(order, "10000", JPEG, ANI).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("MENUNGGU"));
         assertEquals(0, order.getPaidAmount().signum());
@@ -112,11 +112,12 @@ class PortalOrderTests {
 
         String path = "/api/proofs/" + lastProof(order) + "/accept";
         mvc.perform(MockMvcRequestBuilders.put(path).with(ANI)).andExpect(status().isForbidden());
-        mvc.perform(MockMvcRequestBuilders.put(path).with(STAFF))
+        mvc.perform(MockMvcRequestBuilders.put(path).with(STAFF)).andExpect(status().isForbidden());
+        mvc.perform(MockMvcRequestBuilders.put(path).with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DITERIMA"))
-                .andExpect(jsonPath("$.reviewedBy").value("staff"));
-        mvc.perform(MockMvcRequestBuilders.put(path).with(STAFF)).andExpect(status().isBadRequest());
+                .andExpect(jsonPath("$.reviewedBy").value("admin"));
+        mvc.perform(MockMvcRequestBuilders.put(path).with(ADMIN)).andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/orders/" + order.getId()).with(STAFF))
                 .andExpect(jsonPath("$.paidAmount").value(10000))
@@ -131,8 +132,8 @@ class PortalOrderTests {
         SalesOrder order = ordered();
         upload(order, "20000", JPEG, ANI).andExpect(status().isOk());
         String path = "/api/proofs/" + lastProof(order) + "/reject";
-        put(path, "{\"reason\": \" \"}", STAFF).andExpect(status().isBadRequest());
-        put(path, "{\"reason\": \"Foto buram\"}", STAFF)
+        put(path, "{\"reason\": \" \"}", ADMIN).andExpect(status().isBadRequest());
+        put(path, "{\"reason\": \"Foto buram\"}", ADMIN)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DITOLAK"));
 
         mvc.perform(get("/api/me/orders").with(ANI))
@@ -150,7 +151,7 @@ class PortalOrderTests {
         String cancel = "/api/me/orders/" + order.getId() + "/cancel";
         upload(order, "5000", JPEG, ANI).andExpect(status().isOk());
         put(cancel, "", ANI).andExpect(status().isBadRequest());
-        put("/api/proofs/" + lastProof(order) + "/reject", "{\"reason\": \"Salah nominal\"}", STAFF)
+        put("/api/proofs/" + lastProof(order) + "/reject", "{\"reason\": \"Salah nominal\"}", ADMIN)
                 .andExpect(status().isOk());
         put(cancel, "", ANI).andExpect(status().isOk())
                 .andExpect(jsonPath("$.order.status").value("DIBATALKAN"));
@@ -158,7 +159,7 @@ class PortalOrderTests {
 
         SalesOrder paid = ordered();
         upload(paid, "5000", JPEG, ANI).andExpect(status().isOk());
-        put("/api/proofs/" + lastProof(paid) + "/accept", "", STAFF).andExpect(status().isOk());
+        put("/api/proofs/" + lastProof(paid) + "/accept", "", ADMIN).andExpect(status().isOk());
         put("/api/me/orders/" + paid.getId() + "/cancel", "", ANI).andExpect(status().isBadRequest());
     }
 
@@ -187,7 +188,7 @@ class PortalOrderTests {
 
         Long id = lastProof(order);
         mvc.perform(get("/api/me/proofs/" + id + "/image").with(ANI)).andExpect(content().bytes(JPEG));
-        mvc.perform(get("/api/proofs/" + id + "/image").with(STAFF)).andExpect(content().bytes(JPEG));
+        mvc.perform(get("/api/proofs/" + id + "/image").with(ADMIN)).andExpect(content().bytes(JPEG));
         mvc.perform(get("/api/orders/" + order.getId() + "/payment-proofs/" + id + "/photo").with(STAFF))
                 .andExpect(content().contentType("image/jpeg")).andExpect(content().bytes(JPEG));
     }

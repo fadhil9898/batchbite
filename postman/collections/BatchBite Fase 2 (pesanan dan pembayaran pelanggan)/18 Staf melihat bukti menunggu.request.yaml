@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/proofs?status=MENUNGGU"
+method: GET
+queryParams:
+  status: MENUNGGU
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenStaff}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('Bukti ada di daftar', () => pm.expect(d.map(p => p.id)).to.include(pm.collectionVariables.get('proofId')));
+    language: text/javascript
+order: 18000

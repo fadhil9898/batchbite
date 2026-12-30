@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/proofs/{{proofId}}/reject"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "reason": "Foto buram"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenStaff}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('DITOLAK', () => pm.expect(d.status).to.eql('DITOLAK'));
+    language: text/javascript
+order: 22000

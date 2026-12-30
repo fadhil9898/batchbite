@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/me/orders/{{orderId}}/proofs"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: amount
+      value: "10000"
+    - type: file
+      key: image
+      src:
+        - bukan-foto.txt
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenA}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 400', () => pm.response.to.have.status(400));
+      const d = pm.response.json();
+      pm.test('Pesan sesuai', () => pm.expect(d.message).to.eql("Foto harus berformat JPG, PNG, atau WEBP"));
+    language: text/javascript
+order: 12000

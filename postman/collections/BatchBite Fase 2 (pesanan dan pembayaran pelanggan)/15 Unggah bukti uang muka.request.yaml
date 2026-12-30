@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/api/me/orders/{{orderId}}/proofs"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: amount
+      value: "10000"
+    - type: text
+      key: note
+      value: "[CONTOH] DP"
+    - type: file
+      key: image
+      src:
+        - bukti-contoh.png
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenA}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.collectionVariables.set('proofId', d.id);
+      pm.test('MENUNGGU', () => pm.expect(d.status).to.eql('MENUNGGU'));
+    language: text/javascript
+order: 15000

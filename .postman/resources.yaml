@@ -2,6 +2,10 @@
 workspace:
   id: 26186513-51a5-454f-8b4d-b8edfe8877f9
 
+cloudResources:
+  collections:
+    ../postman/collections/BatchBite Fase 2 (pesanan dan pembayaran pelanggan): d9cc5092-b1c8-451a-9470-846d8a3b41db
+
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
 #localResources:

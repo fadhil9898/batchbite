@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/proofs/{{proofId}}/accept"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenStaff}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 400', () => pm.response.to.have.status(400));
+      const d = pm.response.json();
+      pm.test('Pesan sesuai', () => pm.expect(d.message).to.eql("Bukti bayar ini sudah diperiksa"));
+    language: text/javascript
+order: 27000

@@ -29,6 +29,21 @@ public class CustomerService {
                 });
     }
 
+    // Untuk pendaftaran publik (tanpa login): jangan membocorkan nama pemilik kontak
+    @Transactional(readOnly = true)
+    public void checkContactPublic(String contact) {
+        String digits = digitsOf(contact);
+        if (digits.length() < 9 || digits.length() > 15) {
+            throw new BusinessException("Nomor kontak tidak valid");
+        }
+        boolean used = repo.findAll().stream()
+                .anyMatch(c -> digitsOf(c.getContact()).equals(digits));
+        if (used) {
+            throw new BusinessException(
+                    "Nomor kontak ini sudah terdaftar. Hubungi Cireng 94 Naga jika ini nomor Anda");
+        }
+    }
+
     // 0812-3456, +62 812 3456, dan 08123456 dianggap kontak yang sama
     private static String digitsOf(String contact) {
         return contact == null ? "" : contact.replaceAll("\\D", "").replaceFirst("^62", "0");

@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "[CONTOH] Pelanggan A",
+      "email": "uji.a{{run}}@contoh.id",
+      "contact": "0811{{run}}",
+      "password": "Rahasia123"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.collectionVariables.set('tokenA', d.token);
+      pm.test('Peran PELANGGAN', () => pm.expect(d.role).to.eql('PELANGGAN'));
+    language: text/javascript
+order: 3000

@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/po-periods"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "[CONTOH] PO {{run}}",
+      "openDate": "2026-12-29",
+      "closeDate": "2027-01-31",
+      "status": "OPEN"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenAdmin}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.collectionVariables.set('periodId', d.id);
+    language: text/javascript
+order: 6000

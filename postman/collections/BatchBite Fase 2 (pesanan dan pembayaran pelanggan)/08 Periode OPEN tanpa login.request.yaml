@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/public/periods"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('Periode uji paling atas', () => pm.expect(d[0].id).to.eql(pm.collectionVariables.get('periodId')));
+    language: text/javascript
+order: 8000
