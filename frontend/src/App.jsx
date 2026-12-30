@@ -40,7 +40,7 @@ const PAGES = {
   lainnya: MoreMenu,
 };
 
-// Halaman pelanggan, bisa dibuka tanpa login.
+// Halaman pelanggan, bisa dibuka tanpa login. Isi "form" sendiri meminta login pelanggan.
 const PUBLIC_PAGES = {
   pesan: CustomerHome,
   form: CustomerOrder,
@@ -52,6 +52,9 @@ const ACCOUNT_PAGES = {
   "masuk-pelanggan": CustomerLogin,
   daftar: CustomerRegister,
   pesananku: CustomerLogin,
+  // Datang dari form pesanan: setelah masuk atau daftar, kembali ke form.
+  "masuk-pesan": CustomerLogin,
+  "daftar-pesan": CustomerRegister,
 };
 
 function CurrentPage({ route, user, onLogin }) {
@@ -109,11 +112,11 @@ export default function App() {
 
   const customer = isCustomer(user);
 
-  const signIn = useCallback((data) => {
+  const signIn = useCallback((data, nextPage = "pesananku") => {
     clearFilters();
     setLoginNotice("");
     setUser(saveSession(data));
-    window.location.hash = "pesananku";
+    window.location.hash = nextPage;
   }, []);
 
   const logout = useCallback(

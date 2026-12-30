@@ -2,10 +2,14 @@ import { login, register } from "../../api";
 import { Card, Field } from "../../components/ui";
 import { useSession } from "../../lib/contexts";
 import { isCustomer } from "../../lib/session";
+import { useRoute } from "../../lib/useRoute";
 import { contactDigits, hasErrors, required } from "../../lib/validation";
 import { CustomerForm, CustomerPage } from "./parts";
 
 const MIN_PASSWORD = 8;
+
+// "#masuk-pesan" dan "#daftar-pesan" dibuka dari form pesanan, jadi setelah berhasil kembali ke sana.
+const useFromOrder = () => useRoute().hash.endsWith("-pesan");
 
 function StaffNotice() {
   return (
@@ -23,6 +27,7 @@ function checkPassword(errors, values) {
 
 export function CustomerLogin({ preview }) {
   const { signIn, loginNotice } = useSession();
+  const fromOrder = useFromOrder();
 
   async function submit(values) {
     const errors = required(values, "username", "password");
@@ -31,11 +36,16 @@ export function CustomerLogin({ preview }) {
 
     const data = await login(values.username.trim(), values.password);
     if (!isCustomer(data)) return { form: "Ini akun Admin atau Staf. Masuk lewat halaman Admin dan Staf." };
-    signIn(data);
+    signIn(data, fromOrder ? "form" : undefined);
   }
 
   return (
-    <CustomerPage title="Masuk" subtitle="Untuk melihat dan membayar pesanan Anda" preview={preview}>
+    <CustomerPage
+      title="Masuk"
+      subtitle={fromOrder ? "Masuk dulu untuk memesan" : "Untuk melihat dan membayar pesanan Anda"}
+      preview={preview}
+      backHref={fromOrder ? "#form" : undefined}
+    >
       {preview && <StaffNotice />}
       {loginNotice && <div className="notice red">{loginNotice}</div>}
       <CustomerForm submitLabel="Masuk" savingLabel="Memproses..." onSubmit={submit}>
@@ -45,7 +55,7 @@ export function CustomerLogin({ preview }) {
         </Card>
       </CustomerForm>
       <p className="pill">
-        Belum punya akun? <a href="#daftar">Daftar</a>
+        Belum punya akun? <a href={fromOrder ? "#daftar-pesan" : "#daftar"}>Daftar</a>
       </p>
     </CustomerPage>
   );
@@ -53,6 +63,7 @@ export function CustomerLogin({ preview }) {
 
 export function CustomerRegister({ preview }) {
   const { signIn } = useSession();
+  const fromOrder = useFromOrder();
 
   async function submit(values) {
     const errors = required(values, "name", "email", "contact", "password", "confirm");
@@ -72,11 +83,17 @@ export function CustomerRegister({ preview }) {
         contact: values.contact.trim(),
         password: values.password,
       }),
+      fromOrder ? "form" : undefined,
     );
   }
 
   return (
-    <CustomerPage title="Daftar akun" subtitle="Pantau pesanan dan pembayaran di satu tempat" preview={preview}>
+    <CustomerPage
+      title="Daftar akun"
+      subtitle={fromOrder ? "Daftar dulu untuk memesan" : "Pantau pesanan dan pembayaran di satu tempat"}
+      preview={preview}
+      backHref={fromOrder ? "#form" : undefined}
+    >
       {preview && <StaffNotice />}
       <CustomerForm submitLabel="Daftar" savingLabel="Memproses..." onSubmit={submit}>
         <Card>
@@ -94,7 +111,7 @@ export function CustomerRegister({ preview }) {
         </Card>
       </CustomerForm>
       <p className="pill">
-        Sudah punya akun? <a href="#masuk-pelanggan">Masuk</a>
+        Sudah punya akun? <a href={fromOrder ? "#masuk-pesan" : "#masuk-pelanggan"}>Masuk</a>
       </p>
     </CustomerPage>
   );
