@@ -8,6 +8,7 @@
 }
 
 .sky svg,
+.sky canvas,
 .sky i {
   position: absolute;
   display: block;
@@ -107,7 +108,7 @@
 
 .naga {
   height: min(82vh, 860px);
-  aspect-ratio: 400 / 880;
+  aspect-ratio: 460 / 880;
   bottom: -1vh;
 }
 
@@ -117,6 +118,11 @@
 
 .n2 {
   right: max(-40px, calc(50% - 760px));
+}
+
+/* Naga kanan menghadap ke kiri */
+.n2 {
+  scale: -1 1;
 }
 
 /* Awan */
@@ -267,8 +273,8 @@ body:has(.app) .awan-2 {
   }
 }
 
-/* Latar hanya bergerak di halaman masuk. Di halaman lain ada banyak panel kaca, dan latar yang
-   bergerak di belakangnya membuat browser menghitung ulang buramnya terus-menerus. */
+/* Awan hanya hanyut di halaman masuk. Di halaman lain ada banyak panel kaca, dan setiap gerakan di
+   belakangnya membuat browser menghitung ulang buramnya, jadi yang bergerak cukup naganya. */
 @keyframes hanyut {
   to {
     transform: translateX(26px);

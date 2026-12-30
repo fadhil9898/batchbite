@@ -1294,10 +1294,9 @@ p a {
     padding: 22px 22px 0;
   }
 
+  /* Di HP cukup naga di latar */
   .door-art {
-    width: 220px;
-    margin: -30px -8px -10px 0;
-    align-self: flex-end;
+    display: none;
   }
 
   .door-form {

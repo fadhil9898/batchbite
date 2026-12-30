@@ -225,7 +225,7 @@ dialog[open]::backdrop {
   }
 }
 
-/* Naga di halaman masuk mengambang pelan */
+/* Naga di halaman masuk mengambang pelan. Naga di latar digerakkan oleh Dragon.jsx. */
 .door-art {
   animation: ngambang 5s ease-in-out infinite alternate;
 }
