@@ -1272,7 +1272,7 @@ p a {
   }
 
   .stat b {
-    font-size: 22px;
+    font-size: clamp(14px, 13cqi, 22px);
   }
 
   .item {
