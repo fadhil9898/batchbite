@@ -3,6 +3,9 @@ import { FormErrorsContext } from "../lib/contexts";
 import { reducedMotion } from "../lib/motion";
 import { useForm } from "../lib/useForm";
 
+// Sama dengan batas dialog HP di index.css.
+const PHONE = "(max-width: 860px)";
+
 // onSubmit menerima isi form. Kembalikan objek { namaField: pesan } kalau ada yang salah.
 // extraButton: tombol tambahan di sebelah tombol simpan.
 export default function FormDialog({
@@ -21,7 +24,12 @@ export default function FormDialog({
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    // Di HP kolom pertama tidak langsung dipilih. Kalau dipilih, keyboard muncul selagi dialog
+    // masih bergerak, lalu HP menggeser halaman mengikuti posisi kolom yang belum tetap.
+    const form = dialog.querySelector("form");
+    form.inert = window.matchMedia(PHONE).matches;
     dialog.showModal();
+    form.inert = false;
     return () => dialog.close();
   }, []);
 
@@ -39,7 +47,7 @@ export default function FormDialog({
   }
 
   return (
-    <dialog ref={dialogRef} aria-labelledby={titleId} onCancel={cancel}>
+    <dialog ref={dialogRef} tabIndex={-1} aria-labelledby={titleId} onCancel={cancel}>
       <form ref={formRef} onSubmit={submit} noValidate>
         <h2 id={titleId}>{title}</h2>
         <FormErrorsContext value={errors}>{children}</FormErrorsContext>

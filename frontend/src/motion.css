@@ -177,7 +177,8 @@ dialog[open]::backdrop {
 @media (max-width: 860px) {
   @keyframes buka-dialog {
     from {
-      transform: translateY(100%);
+      opacity: var(--pudar, 1);
+      transform: translateY(var(--dari, 100%));
     }
   }
 }
