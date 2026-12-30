@@ -15,6 +15,7 @@ import {
   PAYMENT_METHODS,
   paymentState,
   pendingProof,
+  PROOF_STATUS,
   rejectedProof,
 } from "../lib/orders";
 import { useApi } from "../lib/useApi";
@@ -45,12 +46,6 @@ function Payment({ payment, onCancel }) {
     </div>
   );
 }
-
-const PROOF_STATUS = {
-  MENUNGGU: { label: "Menunggu", tone: "amber" },
-  DITERIMA: { label: "Diterima", tone: "ok" },
-  DITOLAK: { label: "Ditolak", tone: "red" },
-};
 
 function Proof({ proof, onView }) {
   const status = PROOF_STATUS[proof.status];

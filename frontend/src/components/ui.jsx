@@ -53,6 +53,16 @@ export function Bar({ value, max, tone = "" }) {
   );
 }
 
+// Centang yang tergambar sendiri setelah sesuatu terkirim.
+export function SuccessMark() {
+  return (
+    <svg className="success-mark" viewBox="0 0 76 76" aria-hidden="true">
+      <circle cx="38" cy="38" r="34" pathLength="1" />
+      <path d="M24 39l10 10 19-21" pathLength="1" />
+    </svg>
+  );
+}
+
 export function Empty({ children }) {
   return <p className="muted">{children}</p>;
 }
@@ -69,7 +79,16 @@ export function Loadable({ request, children }) {
       </div>
     );
   }
-  if (!request.data) return <p className="muted">Memuat data...</p>;
+  if (!request.data) {
+    return (
+      <div className="skeleton" role="status">
+        <i />
+        <i />
+        <i />
+        <span className="visually-hidden">Memuat data...</span>
+      </div>
+    );
+  }
   return (
     <div className={`stack ${request.loading ? "is-loading" : ""}`} aria-busy={request.loading}>
       {children(request.data)}

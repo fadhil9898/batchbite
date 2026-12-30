@@ -1,9 +1,37 @@
 import { Card, Loadable } from "../../components/ui";
+import { useSession } from "../../lib/contexts";
 import { formatDate } from "../../lib/format";
+import { isCustomer } from "../../lib/session";
 import { useApi } from "../../lib/useApi";
 import { CustomerPage } from "./parts";
 
+function AccountCard({ user }) {
+  if (isCustomer(user)) {
+    return (
+      <Card title={`Halo, ${user.name || user.username}`}>
+        <a className="button" href="#pesananku">
+          Pesanan saya
+        </a>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Akun pelanggan">
+      <p className="muted">Pantau status pesanan dan kirim bukti bayar tanpa kode.</p>
+      <div className="row">
+        <a className="button" href="#masuk-pelanggan">
+          Masuk
+        </a>
+        <a className="button" href="#daftar">
+          Daftar
+        </a>
+      </div>
+    </Card>
+  );
+}
+
 export default function CustomerHome({ preview }) {
+  const { user } = useSession();
   const request = useApi(["/api/public/order-form"]);
   const form = request.data?.[0];
   const subtitle = form
@@ -34,14 +62,15 @@ export default function CustomerHome({ preview }) {
           </Card>
         )}
       </Loadable>
+      <AccountCard user={user} />
       <Card title="Diminta mengirim bukti bayar?">
         <p className="muted">Siapkan kode dari Cireng 94 Naga dan nomor kontak Anda.</p>
         <a className="button" href="#bayar-ulang">
           Kirim bukti baru
         </a>
       </Card>
-      {!preview && (
-        <p className="muted centered">
+      {!user && (
+        <p className="pill">
           Admin atau Staf? <a href="#masuk">Masuk</a>
         </p>
       )}

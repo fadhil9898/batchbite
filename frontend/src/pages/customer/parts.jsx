@@ -1,37 +1,53 @@
 import { useContext, useState } from "react";
 import logo from "../../assets/logo.png";
 import qris from "../../assets/qris.png";
+import BackButton from "../../components/BackButton";
 import Photo from "../../components/Photo";
-import { FormErrorsContext } from "../../lib/contexts";
+import ThemeSwitch from "../../components/ThemeSwitch";
+import { FormErrorsContext, useSession } from "../../lib/contexts";
 import { formatRupiah } from "../../lib/format";
 import { preparePhoto } from "../../lib/photo";
+import { isCustomer } from "../../lib/session";
 import { useForm } from "../../lib/useForm";
 
+function AccountBar() {
+  const { user, logout } = useSession();
+  return (
+    <div className="account-bar">
+      <img src={logo} alt="" />
+      <span>
+        <b>{user.name || user.username}</b>
+        <small>Akun pelanggan</small>
+      </span>
+      <button type="button" className="button small danger" onClick={() => logout()}>
+        Keluar
+      </button>
+    </div>
+  );
+}
+
+function PreviewBar() {
+  return (
+    <div className="preview-bar">
+      Pratinjau tampilan pelanggan
+      <a className="button small" href="#dashboard">
+        Tutup pratinjau
+      </a>
+    </div>
+  );
+}
+
 // preview: halaman dibuka oleh Admin atau Staf yang sedang login.
-export function CustomerPage({ title, subtitle, preview, onBack, home = false, children }) {
+export function CustomerPage({ title, subtitle, preview, onBack, backHref = "#pesan", home = false, children }) {
+  const { user } = useSession();
   return (
     <>
-      {preview && (
-        <div className="preview-bar">
-          Tampilan pelanggan
-          <a className="button small" href="#pesanan">
-            Kembali ke dashboard
-          </a>
-        </div>
-      )}
+      {preview && <PreviewBar />}
+      {isCustomer(user) && <AccountBar />}
       <main className="customer">
         <header className="customer-header">
-          {home && <img src={logo} alt="" />}
-          {onBack && (
-            <button type="button" className="back" onClick={onBack}>
-              ‹ Kembali
-            </button>
-          )}
-          {!home && !onBack && (
-            <a className="back" href="#pesan">
-              ‹ Kembali
-            </a>
-          )}
+          <ThemeSwitch />
+          {home ? <img src={logo} alt="Logo Cireng 94 Naga" /> : <BackButton href={backHref} onClick={onBack} />}
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </header>
@@ -41,7 +57,7 @@ export function CustomerPage({ title, subtitle, preview, onBack, home = false, c
   );
 }
 
-export function CustomerForm({ submitLabel, onSubmit, children }) {
+export function CustomerForm({ submitLabel, savingLabel = "Mengirim...", onSubmit, children }) {
   const { formRef, errors, saving, submit } = useForm(onSubmit);
   return (
     <form ref={formRef} className="stack" onSubmit={submit} noValidate>
@@ -51,8 +67,8 @@ export function CustomerForm({ submitLabel, onSubmit, children }) {
           {errors.form}
         </p>
       )}
-      <button className="button primary" disabled={saving}>
-        {saving ? "Mengirim..." : submitLabel}
+      <button className="button primary" disabled={saving} aria-busy={saving}>
+        {saving ? savingLabel : submitLabel}
       </button>
     </form>
   );

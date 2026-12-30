@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { login } from "./api";
 import sketch from "./assets/sketsa-naga.svg";
+import BackButton from "./components/BackButton";
 import { Brand } from "./components/Layout";
+import ThemeSwitch from "./components/ThemeSwitch";
 import { Field } from "./components/ui";
+import { isCustomer, saveSession } from "./lib/session";
 
 export default function Login({ notice, onLogin }) {
   const [username, setUsername] = useState("");
@@ -24,15 +27,12 @@ export default function Login({ notice, onLogin }) {
 
     try {
       const data = await login(username.trim(), password);
-      if (data.role === "PELANGGAN") {
-              setError("Akun pelanggan tidak bisa masuk ke panel ini. Untuk memesan, buka halaman pelanggan.");
-              setLoading(false);
-              return;
-            }
-      const user = { username: data.username, role: data.role };
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(user));
-      onLogin(user);
+      if (isCustomer(data)) {
+        setError("Akun pelanggan tidak bisa masuk ke panel ini. Pakai tautan Masuk sebagai pelanggan di bawah.");
+        setLoading(false);
+        return;
+      }
+      onLogin(saveSession(data));
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -42,7 +42,10 @@ export default function Login({ notice, onLogin }) {
   return (
     <div className="door">
       <div className="door-picture">
-        <Brand />
+        <div className="row">
+          <BackButton href="#pesan" />
+          <Brand />
+        </div>
         <div className="stack">
           <h1>Satu dapur. Satu dashboard.</h1>
           <p>Pesanan, produksi, dan stok cireng di satu tempat.</p>
@@ -51,6 +54,7 @@ export default function Login({ notice, onLogin }) {
       </div>
       <div className="door-form">
         <h2>Masuk ke BatchBite</h2>
+        <ThemeSwitch />
         <form className="stack" onSubmit={submit} noValidate>
           <Field
             label="Email"
@@ -73,12 +77,13 @@ export default function Login({ notice, onLogin }) {
               {error}
             </p>
           )}
-          <button className="button primary" disabled={loading}>
+          <button className="button primary" disabled={loading} aria-busy={loading}>
             {loading ? "Memproses..." : "Masuk"}
           </button>
         </form>
         <p className="muted">
-          Mau pesan cireng? <a href="#pesan">Buka halaman pelanggan</a>
+          Mau pesan cireng? <a href="#pesan">Buka halaman pelanggan</a> atau{" "}
+          <a href="#masuk-pelanggan">Masuk sebagai pelanggan</a>
         </p>
       </div>
     </div>
