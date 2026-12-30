@@ -61,6 +61,18 @@ export function login(username, password) {
   return api("/api/auth/login", { method: "POST", body: { username, password } });
 }
 
+export function register(body) {
+  return api("/api/auth/register", { method: "POST", body });
+}
+
+// Bukti bayar dari akun pelanggan. fields: { amount, note }.
+export function sendProof(orderId, fields, photo) {
+  const body = new FormData();
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  body.append("image", photo, "bukti.jpg");
+  return api(`/api/me/orders/${orderId}/proofs`, { method: "POST", body });
+}
+
 // Foto dikirim bersama data JSON dalam satu permintaan.
 export function sendWithPhoto(path, data, photo) {
   const body = new FormData();

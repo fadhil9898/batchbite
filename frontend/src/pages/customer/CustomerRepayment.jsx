@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, sendWithPhoto } from "../../api";
-import { Card, Field } from "../../components/ui";
+import { Card, Field, SuccessMark } from "../../components/ui";
 import { formatRupiah, orderNumber } from "../../lib/format";
 import { hasErrors, required } from "../../lib/validation";
 import { CustomerForm, CustomerPage, PhotoField, Qris } from "./parts";
@@ -82,6 +82,7 @@ export default function CustomerRepayment({ preview }) {
     return (
       <CustomerPage title="Bukti baru terkirim" subtitle={`Pesanan ${orderNumber(order.orderId)}`} preview={preview}>
         <Card>
+          <SuccessMark />
           <p>Kami akan memeriksa bukti baru Anda.</p>
         </Card>
       </CustomerPage>

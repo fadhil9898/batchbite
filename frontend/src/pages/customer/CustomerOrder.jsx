@@ -1,47 +1,19 @@
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { sendWithPhoto } from "../../api";
-import { Card, Empty, Field, Loadable, SegmentField } from "../../components/ui";
-import { FormErrorsContext } from "../../lib/contexts";
+import ProductPicker from "../../components/ProductPicker";
+import { Card, Empty, Field, Loadable, SegmentField, SuccessMark } from "../../components/ui";
+import { useSession } from "../../lib/contexts";
 import { formatDate, formatRupiah, orderNumber, sumBy } from "../../lib/format";
 import { useApi } from "../../lib/useApi";
+import { isCustomer } from "../../lib/session";
 import { contactDigits, hasErrors, required } from "../../lib/validation";
+import AccountOrderForm from "./AccountOrderForm";
 import { CustomerForm, CustomerPage, PhotoField, Qris } from "./parts";
 
-const MAX_QUANTITY = 1000;
 const PAYMENT_TYPES = [
   ["lunas", "Lunas"],
   ["dp", "Uang muka 50%"],
 ];
-
-function Stepper({ product, quantity, onChange }) {
-  const set = (value) => onChange(Math.min(MAX_QUANTITY, Math.max(0, value)));
-  return (
-    <div className="stepper">
-      <button type="button" aria-label={`Kurangi ${product.name}`} onClick={() => set(quantity - 1)}>
-        −
-      </button>
-      <input
-        inputMode="numeric"
-        aria-label={`Jumlah ${product.name}`}
-        value={quantity}
-        onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))}
-      />
-      <button type="button" aria-label={`Tambah ${product.name}`} onClick={() => set(quantity + 1)}>
-        +
-      </button>
-    </div>
-  );
-}
-
-// Pesan galat untuk bagian yang bukan satu isian.
-function PartError({ name }) {
-  const error = useContext(FormErrorsContext)[name];
-  return error ? (
-    <p className="error" role="alert">
-      {error}
-    </p>
-  ) : null;
-}
 
 function OrderForm({ form, onSent }) {
   const [quantities, setQuantities] = useState({});
@@ -81,26 +53,7 @@ function OrderForm({ form, onSent }) {
         <Field label="Nama" name="name" autoComplete="name" maxLength={200} />
         <Field label="Nomor kontak" name="contact" type="tel" autoComplete="tel" maxLength={30} />
       </Card>
-      <Card title="Pilih cireng">
-        {form.products.map((product) => (
-          <div className="product" key={product.id}>
-            <span>
-              <b>{product.name}</b>
-              <br />
-              <small>
-                {formatRupiah(product.price)} per {product.unit}
-              </small>
-            </span>
-            <Stepper
-              product={product}
-              quantity={quantities[product.id] || 0}
-              onChange={(quantity) => setQuantities((all) => ({ ...all, [product.id]: quantity }))}
-            />
-          </div>
-        ))}
-        {form.products.length === 0 && <Empty>Belum ada produk yang dijual.</Empty>}
-        <PartError name="items" />
-      </Card>
+      <ProductPicker products={form.products} quantities={quantities} onChange={setQuantities} />
       <Card>
         <div className="row between">
           <h2>Total pesanan</h2>
@@ -121,6 +74,7 @@ function OrderForm({ form, onSent }) {
 }
 
 export default function CustomerOrder({ preview }) {
+  const { user } = useSession();
   const request = useApi(["/api/public/order-form"]);
   const [sent, setSent] = useState(null);
   const form = request.data?.[0];
@@ -129,6 +83,7 @@ export default function CustomerOrder({ preview }) {
     return (
       <CustomerPage title="Pesanan terkirim" subtitle={form?.period?.name} preview={preview}>
         <Card title={`Pesanan ${orderNumber(sent.orderId)}`}>
+          <SuccessMark />
           <p>
             Total {formatRupiah(sent.totalAmount)}, bukti bayar {formatRupiah(sent.proofAmount)}. Kami akan memeriksa
             bukti bayar Anda. Kalau ada masalah, kami menghubungi nomor kontak yang Anda isi.
@@ -150,10 +105,19 @@ export default function CustomerOrder({ preview }) {
       subtitle={form?.open ? `${form.period.name} · sampai ${formatDate(form.period.closeDate)}` : ""}
       preview={preview}
     >
+      {!user && form?.open && (
+        <p className="notice">
+          Punya akun? <a href="#masuk-pelanggan">Masuk</a> supaya pesanan bisa dipantau. Tanpa akun juga bisa.
+        </p>
+      )}
       <Loadable request={request}>
         {([data]) =>
           data.open ? (
-            <OrderForm form={data} onSent={setSent} />
+            isCustomer(user) ? (
+              <AccountOrderForm form={data} />
+            ) : (
+              <OrderForm form={data} onSent={setSent} />
+            )
           ) : (
             <Card>
               <p>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { FormErrorsContext } from "../lib/contexts";
+import { reducedMotion } from "../lib/motion";
 import { useForm } from "../lib/useForm";
 
 // onSubmit menerima isi form. Kembalikan objek { namaField: pesan } kalau ada yang salah.
@@ -24,9 +25,17 @@ export default function FormDialog({
     return () => dialog.close();
   }, []);
 
-  function cancel(event) {
+  const closing = useRef(false);
+
+  async function cancel(event) {
     event.preventDefault();
-    if (!saving) onClose();
+    if (saving || closing.current) return;
+    closing.current = true;
+    if (!reducedMotion()) {
+      const away = { opacity: 0, transform: "translateY(24px) scale(0.97)" };
+      await dialogRef.current.animate(away, { duration: 160, easing: "ease-in", fill: "forwards" }).finished;
+    }
+    onClose();
   }
 
   return (
@@ -46,7 +55,7 @@ export default function FormDialog({
             </button>
           )}
           {extraButton}
-          <button className={`button ${danger ? "danger" : "primary"}`} disabled={saving}>
+          <button className={`button ${danger ? "danger" : "primary"}`} disabled={saving} aria-busy={saving}>
             {saving ? "Menyimpan..." : submitLabel}
           </button>
         </div>

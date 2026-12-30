@@ -1,8 +1,11 @@
 import logo from "../assets/logo.png";
 import { useSession } from "../lib/contexts";
 import { roleLabel } from "../lib/format";
+import Icon from "./Icon";
+import ThemeSwitch from "./ThemeSwitch";
 
 const MENU = [
+  ["dashboard", "Dashboard", "M4 11l8-7 8 7v9h-5v-6H9v6H4z"],
   ["pesanan", "Pesanan", "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"],
   ["produksi", "Produksi", "M4 11h16l-2 9H6zM8 11V7a4 4 0 018 0v4"],
   ["stok", "Stok", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"],
@@ -19,14 +22,6 @@ const ADMIN_MENU = [["periode", "Periode PO", "M4 6h16v15H4zM4 10h16M8 3v4M16 3v
 const TAB_COUNT = 4;
 const ICON_MORE = "M4 7h16M4 12h16M4 17h16";
 const ICON_LOGOUT = "M10 4H4v16h6M15 8l4 4-4 4M19 12H9";
-
-function Icon({ path }) {
-  return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={path} />
-    </svg>
-  );
-}
 
 export function Brand() {
   return (
@@ -70,11 +65,12 @@ export function Layout({ page, onLogout, children }) {
           <Icon path={ICON_LOGOUT} />
           Keluar
         </button>
+        <ThemeSwitch showLabels />
       </nav>
       <div>
         <div className="topbar">
           <Brand />
-          <span className="tag ok">{roleLabel(user.role)}</span>
+          <span className="tag">{roleLabel(user.role)}</span>
         </div>
         <main>{children}</main>
       </div>
@@ -111,6 +107,10 @@ export function MoreMenu({ onLogout }) {
             </a>
           ))}
         </div>
+      </section>
+      <section className="card">
+        <h2>Mode tampilan</h2>
+        <ThemeSwitch showLabels />
       </section>
       <div className="row">
         <button type="button" className="button danger" onClick={onLogout}>

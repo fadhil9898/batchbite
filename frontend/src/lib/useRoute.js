@@ -1,8 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { withTransition } from "./motion";
 
 const subscribe = (callback) => {
-  window.addEventListener("hashchange", callback);
-  return () => window.removeEventListener("hashchange", callback);
+  const change = () => withTransition(callback);
+  window.addEventListener("hashchange", change);
+  return () => window.removeEventListener("hashchange", change);
 };
 
 // "#pesanan-12" menjadi { hash: "pesanan-12", page: "pesanan", id: "12" }.
