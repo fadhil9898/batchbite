@@ -54,10 +54,10 @@ export default function Login({ notice, onLogin }) {
         <form className="stack" onSubmit={submit} noValidate>
           <Field
             label="Email"
-            name="Email"
-            autoComplete="Email"
+            name="username"
+            autoComplete="username"
             autoCapitalize="none"
-            value={Email}
+            value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
           <Field
